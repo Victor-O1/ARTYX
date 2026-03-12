@@ -1,0 +1,2627 @@
+========================================================================
+  PROJECT CONTEXT EXPORT
+  Project : app
+  Path    : C:\Users\priye\Downloads\artyx-v5\artyx\app
+  Created : 2026-03-12 18:42:10
+========================================================================
+
+── DIRECTORY STRUCTURE ──────────────────────────────────────────
+
+app/
+├── admin/
+│   ├── analytics/
+│   │   └── page.tsx
+│   ├── artworks/
+│   │   ├── [id]/
+│   │   │   └── page.tsx
+│   │   ├── new/
+│   │   │   └── page.tsx
+│   │   └── page.tsx
+│   ├── layout.tsx
+│   └── page.tsx
+├── api/
+│   ├── artworks/
+│   │   ├── [id]/
+│   │   │   └── route.ts
+│   │   └── route.ts
+│   └── auth/
+│       └── [...nextauth]/
+│           └── route.ts
+├── artwork/
+│   └── [id]/
+│       └── page.tsx
+├── auth/
+│   └── signin/
+│       └── page.tsx
+├── checkout/
+│   └── page.tsx
+├── gallery/
+│   └── page.tsx
+├── how-pricing-works/
+│   └── page.tsx
+├── profile/
+│   └── page.tsx
+├── globals.css
+├── layout.tsx
+└── page.tsx
+
+── STATISTICS ───────────────────────────────────────────────────
+  Files included : 18
+  Total size     : 112.7 KB
+
+── FILE CONTENTS ────────────────────────────────────────────────
+
+┌─ admin\analytics\page.tsx ────────────────────────────────────────
+│  "use client";
+│  import { useEffect, useState } from "react";
+│  import { useStore } from "@/lib/store";
+│  import { artworks } from "@/lib/artworks";
+│  import { TrendingUp, TrendingDown, Minus, Activity } from "lucide-react";
+│  
+│  export default function AdminAnalyticsPage() {
+│    const artworkStates = useStore(s => s.artworkStates);
+│    const initializeArtwork = useStore(s => s.initializeArtwork);
+│    const [tick, setTick] = useState(0);
+│  
+│    useEffect(() => {
+│      artworks.forEach(aw => initializeArtwork(aw.id));
+│      const interval = setInterval(() => setTick(t => t + 1), 500);
+│      return () => clearInterval(interval);
+│    }, [initializeArtwork]);
+│  
+│    const rows = artworks.map(aw => {
+│      const state = artworkStates[aw.id];
+│      const p = state?.pricing;
+│      const m = state?.metrics;
+│      return { aw, p, m };
+│    }).filter(r => r.p != null);
+│  
+│    const totalMarketValue = rows.reduce((s, r) => s + (r.p?.currentPrice ?? 0), 0);
+│    const avgMultiplier = rows.length > 0
+│      ? rows.reduce((s, r) => s + (r.p?.multiplier ?? 1), 0) / rows.length
+│      : 1;
+│  
+│    return (
+│      <div className="p-10 space-y-10">
+│        <div className="flex items-center justify-between">
+│          <div>
+│            <p className="text-[#6b6355] text-[10px] tracking-[0.3em] uppercase mb-1">Live Intelligence</p>
+│            <h1 className="font-serif text-4xl text-[#e8e0d4]">Pricing Analytics</h1>
+│          </div>
+│          <div className="flex items-center gap-2 text-[#4ade80] text-xs">
+│            <Activity size={12} className="animate-pulse" />
+│            <span className="tracking-widest uppercase">Live</span>
+│          </div>
+│        </div>
+│  
+│        {/* Summary stats */}
+│        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+│          {[
+│            { label: "Total Market Value", value: `$${totalMarketValue.toLocaleString()}` },
+│            { label: "Avg. Multiplier", value: `${avgMultiplier.toFixed(2)}×` },
+│            { label: "Hot Items", value: rows.filter(r => r.p?.badge === "hot" || r.p?.badge === "bestseller").length },
+│            { label: "High Demand", value: rows.filter(r => r.p?.demandLevel === "high" || r.p?.demandLevel === "extreme").length },
+│          ].map(({ label, value }) => (
+│            <div key={label} className="bg-[#0e0e0e] border border-[#1a1a1a] rounded-sm p-5">
+│              <p className="font-serif text-2xl text-[#c9a96e]">{value}</p>
+│              <p className="text-[#4a4540] text-[10px] tracking-widest uppercase mt-1">{label}</p>
+│            </div>
+│          ))}
+│        </div>
+│  
+│        {/* Full analytics table */}
+│        <div className="bg-[#0e0e0e] border border-[#1a1a1a] rounded-sm overflow-hidden">
+│          <div className="p-6 border-b border-[#1a1a1a]">
+│            <h2 className="font-serif text-xl text-[#e8e0d4]">Live Pricing Matrix</h2>
+│            <p className="text-[#4a4540] text-xs mt-1">All 8 behavioral signals for every artwork, updating in real time</p>
+│          </div>
+│          <div className="overflow-x-auto">
+│            <table className="w-full text-xs">
+│              <thead>
+│                <tr className="border-b border-[#141414]">
+│                  {["Artwork", "Base", "Current", "Multiplier", "Δ%", "Views", "Wishlist%", "Cart%", "Purchase%", "Scarcity", "Demand", "Badge"].map(h => (
+│                    <th key={h} className="text-left px-4 py-3 text-[9px] tracking-[0.15em] uppercase text-[#3a3530] whitespace-nowrap">{h}</th>
+│                  ))}
+│                </tr>
+│              </thead>
+│              <tbody>
+│                {rows.map(({ aw, p, m }) => {
+│                  if (!p || !m) return null;
+│                  const pct = p.percentageChange;
+│                  return (
+│                    <tr key={aw.id} className="border-b border-[#0e0e0e] hover:bg-[#111111] transition-colors">
+│                      <td className="px-4 py-3">
+│                        <div className="flex items-center gap-2">
+│                          <img src={aw.image} alt="" className="w-8 h-8 object-cover rounded-sm flex-shrink-0" />
+│                          <span className="font-serif text-[#e8e0d4] text-xs whitespace-nowrap max-w-[120px] truncate">{aw.title}</span>
+│                        </div>
+│                      </td>
+│                      <td className="px-4 py-3 text-[#6b6355]">${aw.basePrice.toLocaleString()}</td>
+│                      <td className="px-4 py-3 font-serif text-[#c9a96e]">${p.currentPrice.toLocaleString()}</td>
+│                      <td className="px-4 py-3 text-[#e8e0d4]">{p.multiplier.toFixed(3)}×</td>
+│                      <td className="px-4 py-3">
+│                        <div className={`flex items-center gap-1 ${pct > 0 ? "text-[#4ade80]" : pct < 0 ? "text-[#ef4444]" : "text-[#6b6355]"}`}>
+│                          {pct > 0 ? <TrendingUp size={10} /> : pct < 0 ? <TrendingDown size={10} /> : <Minus size={10} />}
+│                          <span className="font-medium">{pct > 0 ? "+" : ""}{pct}%</span>
+│                        </div>
+│                      </td>
+│                      <td className="px-4 py-3 text-[#8a7a6a]">{m.views.toLocaleString()}</td>
+│                      <td className="px-4 py-3 text-[#8a7a6a]">{(p.features.wishlist_rate * 100).toFixed(1)}%</td>
+│                      <td className="px-4 py-3 text-[#8a7a6a]">{(p.features.cart_rate * 100).toFixed(1)}%</td>
+│                      <td className="px-4 py-3 text-[#8a7a6a]">{(p.features.purchase_rate * 100).toFixed(1)}%</td>
+│                      <td className="px-4 py-3">
+│                        <div className="w-16 h-1 bg-[#1a1a1a] rounded-full overflow-hidden">
+│                          <div
+│                            className="h-full bg-[#c9a96e] rounded-full"
+│                            style={{ width: `${Math.round((1 - p.features.available_units_ratio) * 100)}%` }}
+│                          />
+│                        </div>
+│                      </td>
+│                      <td className="px-4 py-3">
+│                        <span className={`text-[9px] tracking-widest uppercase px-2 py-0.5 rounded-sm ${
+│                          p.demandLevel === "extreme" ? "bg-[#c0392b]/20 text-[#c0392b]" :
+│                          p.demandLevel === "high" ? "bg-[#c9a96e]/20 text-[#c9a96e]" :
+│                          p.demandLevel === "moderate" ? "bg-[#6b9a6e]/20 text-[#6b9a6e]" :
+│                          "bg-[#1a1a1a] text-[#4a4540]"
+│                        }`}>
+│                          {p.demandLevel}
+│                        </span>
+│                      </td>
+│                      <td className="px-4 py-3">
+│                        {p.badge ? (
+│                          <span className={`text-[9px] tracking-widest uppercase px-2 py-0.5 rounded-sm text-white ${
+│                            p.badge === "hot" ? "badge-hot" :
+│                            p.badge === "bestseller" ? "badge-bestseller" :
+│                            p.badge === "rising" ? "badge-rising" : "badge-exclusive"
+│                          }`}>
+│                            {p.badge}
+│                          </span>
+│                        ) : (
+│                          <span className="text-[#2a2a2a]">—</span>
+│                        )}
+│                      </td>
+│                    </tr>
+│                  );
+│                })}
+│              </tbody>
+│            </table>
+│          </div>
+│        </div>
+│  
+│        {/* Feature weight explanation */}
+│        <div className="bg-[#0e0e0e] border border-[#1a1a1a] rounded-sm p-6">
+│          <h2 className="font-serif text-xl text-[#e8e0d4] mb-4">Pricing Engine Weights</h2>
+│          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+│            {[
+│              { label: "Purchase Rate", weight: 25, color: "bg-[#c9a96e]" },
+│              { label: "Cart Rate", weight: 20, color: "bg-[#a07840]" },
+│              { label: "Wishlist Rate", weight: 18, color: "bg-[#8a6a30]" },
+│              { label: "View Volume", weight: 12, color: "bg-[#6b5a2a]" },
+│              { label: "Avg. Time", weight: 10, color: "bg-[#4a4020]" },
+│              { label: "Return Views", weight: 8, color: "bg-[#3a3018]" },
+│              { label: "Scarcity", weight: 7, color: "bg-[#2a2010]" },
+│              { label: "Freshness", weight: "modifier", color: "bg-[#1a1a1a]" },
+│            ].map(({ label, weight, color }) => (
+│              <div key={label} className="space-y-1.5">
+│                <div className="flex justify-between text-[10px]">
+│                  <span className="text-[#8a7a6a]">{label}</span>
+│                  <span className="text-[#c9a96e]">{weight}{typeof weight === "number" ? "%" : ""}</span>
+│                </div>
+│                <div className="h-1 bg-[#1a1a1a] rounded-full overflow-hidden">
+│                  <div
+│                    className={`h-full rounded-full ${color}`}
+│                    style={{ width: typeof weight === "number" ? `${weight * 4}%` : "20%" }}
+│                  />
+│                </div>
+│              </div>
+│            ))}
+│          </div>
+│        </div>
+│      </div>
+│    );
+│  }
+└────────────────────────────────────────────────────────────────────
+
+┌─ admin\artworks\[id]\page.tsx ────────────────────────────────────
+│  "use client";
+│  import { useParams } from "next/navigation";
+│  import { ArtworkForm } from "@/components/admin/ArtworkForm";
+│  import Link from "next/link";
+│  import { ChevronLeft } from "lucide-react";
+│  import { getArtworkById } from "@/lib/artworks";
+│  
+│  export default function EditArtworkPage() {
+│    const { id } = useParams<{ id: string }>();
+│    const artwork = getArtworkById(id);
+│  
+│    if (!artwork) {
+│      return (
+│        <div className="p-10">
+│          <p className="font-serif text-2xl text-[#3a3530]">Artwork not found</p>
+│          <Link href="/admin/artworks" className="text-[#c9a96e] text-sm mt-4 block">← Back</Link>
+│        </div>
+│      );
+│    }
+│  
+│    const initial = {
+│      title: artwork.title,
+│      artist: artwork.artist,
+│      artist_bio: artwork.artistBio,
+│      category: artwork.category,
+│      base_price: artwork.basePrice.toString(),
+│      image: artwork.image,
+│      images: artwork.images,
+│      story: artwork.story,
+│      medium: artwork.medium,
+│      dimensions: artwork.dimensions,
+│      year: artwork.year.toString(),
+│      edition: artwork.edition,
+│      total_units: artwork.totalUnits.toString(),
+│      available_units: artwork.availableUnits.toString(),
+│      tags: artwork.tags.join(", "),
+│      featured: artwork.featured,
+│      published: true,
+│    };
+│  
+│    return (
+│      <div className="p-10 max-w-4xl space-y-8">
+│        <div>
+│          <Link href="/admin/artworks" className="flex items-center gap-1 text-[#6b6355] hover:text-[#c9a96e] text-xs tracking-widest uppercase mb-6 transition-colors">
+│            <ChevronLeft size={12} /> Back to Artworks
+│          </Link>
+│          <p className="text-[#6b6355] text-[10px] tracking-[0.3em] uppercase mb-1">Edit</p>
+│          <h1 className="font-serif text-4xl text-[#e8e0d4]">{artwork.title}</h1>
+│        </div>
+│        <ArtworkForm mode="edit" artworkId={id} initial={initial} />
+│      </div>
+│    );
+│  }
+└────────────────────────────────────────────────────────────────────
+
+┌─ admin\artworks\new\page.tsx ─────────────────────────────────────
+│  import { ArtworkForm } from "@/components/admin/ArtworkForm";
+│  import Link from "next/link";
+│  import { ChevronLeft } from "lucide-react";
+│  
+│  export default function NewArtworkPage() {
+│    return (
+│      <div className="p-10 max-w-4xl space-y-8">
+│        <div>
+│          <Link href="/admin/artworks" className="flex items-center gap-1 text-[#6b6355] hover:text-[#c9a96e] text-xs tracking-widest uppercase mb-6 transition-colors">
+│            <ChevronLeft size={12} /> Back to Artworks
+│          </Link>
+│          <p className="text-[#6b6355] text-[10px] tracking-[0.3em] uppercase mb-1">Catalogue</p>
+│          <h1 className="font-serif text-4xl text-[#e8e0d4]">Add New Artwork</h1>
+│          <p className="text-[#4a4540] text-sm mt-2">Fill in the details below. Base price is the floor — dynamic pricing will apply a multiplier.</p>
+│        </div>
+│        <ArtworkForm mode="create" />
+│      </div>
+│    );
+│  }
+└────────────────────────────────────────────────────────────────────
+
+┌─ admin\artworks\page.tsx ─────────────────────────────────────────
+│  "use client";
+│  import { useState } from "react";
+│  import Link from "next/link";
+│  import { artworks as localArtworks } from "@/lib/artworks";
+│  import { PlusCircle, Edit2, Trash2, Eye, EyeOff, Star } from "lucide-react";
+│  
+│  export default function AdminArtworksPage() {
+│    // In production: fetch from Supabase. Using local data for build compatibility.
+│    const [items, setItems] = useState(localArtworks.map(a => ({ ...a, published: true })));
+│    const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+│  
+│    const togglePublish = (id: string) => {
+│      setItems(prev => prev.map(a => a.id === id ? { ...a, published: !a.published } : a));
+│    };
+│  
+│    const toggleFeatured = (id: string) => {
+│      setItems(prev => prev.map(a => a.id === id ? { ...a, featured: !a.featured } : a));
+│    };
+│  
+│    const handleDelete = (id: string) => {
+│      if (deleteConfirm === id) {
+│        setItems(prev => prev.filter(a => a.id !== id));
+│        setDeleteConfirm(null);
+│      } else {
+│        setDeleteConfirm(id);
+│        setTimeout(() => setDeleteConfirm(null), 3000);
+│      }
+│    };
+│  
+│    return (
+│      <div className="p-10 space-y-8">
+│        {/* Header */}
+│        <div className="flex items-center justify-between">
+│          <div>
+│            <p className="text-[#6b6355] text-[10px] tracking-[0.3em] uppercase mb-1">Catalogue</p>
+│            <h1 className="font-serif text-4xl text-[#e8e0d4]">Artworks</h1>
+│          </div>
+│          <Link
+│            href="/admin/artworks/new"
+│            className="btn-gold flex items-center gap-2 text-[#0a0a0a] font-semibold py-3 px-6 text-xs tracking-[0.2em] uppercase"
+│          >
+│            <PlusCircle size={14} />
+│            Add Artwork
+│          </Link>
+│        </div>
+│  
+│        {/* Table */}
+│        <div className="bg-[#0e0e0e] border border-[#1a1a1a] rounded-sm overflow-hidden">
+│          <div className="overflow-x-auto">
+│            <table className="w-full">
+│              <thead>
+│                <tr className="border-b border-[#1a1a1a]">
+│                  {["", "Title", "Category", "Base Price", "Edition", "Stock", "Status", "Actions"].map(h => (
+│                    <th key={h} className="text-left px-5 py-4 text-[9px] tracking-[0.2em] uppercase text-[#4a4540]">{h}</th>
+│                  ))}
+│                </tr>
+│              </thead>
+│              <tbody>
+│                {items.map(aw => (
+│                  <tr key={aw.id} className="border-b border-[#0f0f0f] hover:bg-[#111111] transition-colors group">
+│                    {/* Image */}
+│                    <td className="px-5 py-4">
+│                      <img src={aw.image} alt={aw.title} className="w-12 h-12 object-cover rounded-sm" />
+│                    </td>
+│                    {/* Title */}
+│                    <td className="px-5 py-4">
+│                      <div>
+│                        <p className="font-serif text-sm text-[#e8e0d4]">{aw.title}</p>
+│                        <p className="text-[#6b6355] text-xs mt-0.5">{aw.artist}</p>
+│                      </div>
+│                    </td>
+│                    {/* Category */}
+│                    <td className="px-5 py-4">
+│                      <span className="text-[9px] tracking-widest uppercase px-2 py-1 bg-[#1a1a1a] text-[#8a7a6a] rounded-sm capitalize">
+│                        {aw.category}
+│                      </span>
+│                    </td>
+│                    {/* Price */}
+│                    <td className="px-5 py-4">
+│                      <span className="font-serif text-[#c9a96e] text-base">${aw.basePrice.toLocaleString()}</span>
+│                    </td>
+│                    {/* Edition */}
+│                    <td className="px-5 py-4 text-[#8a7a6a] text-xs">{aw.edition}</td>
+│                    {/* Stock */}
+│                    <td className="px-5 py-4">
+│                      <span className={`text-xs font-medium ${
+│                        aw.availableUnits === 0 ? "text-[#c0392b]" :
+│                        aw.availableUnits < aw.totalUnits * 0.3 ? "text-[#e8a430]" : "text-[#6b9a6e]"
+│                      }`}>
+│                        {aw.availableUnits}/{aw.totalUnits}
+│                      </span>
+│                    </td>
+│                    {/* Status */}
+│                    <td className="px-5 py-4">
+│                      <div className="flex items-center gap-2">
+│                        <span className={`text-[9px] tracking-widest uppercase px-2 py-1 rounded-sm ${
+│                          aw.published
+│                            ? "bg-[#1a3a1a] text-[#6b9a6e] border border-[#2a4a2a]"
+│                            : "bg-[#1a1a1a] text-[#4a4540] border border-[#2a2a2a]"
+│                        }`}>
+│                          {aw.published ? "Published" : "Hidden"}
+│                        </span>
+│                        {aw.featured && (
+│                          <span className="text-[9px] tracking-widest uppercase px-2 py-1 rounded-sm bg-[#c9a96e]/10 text-[#c9a96e] border border-[#c9a96e]/20">
+│                            Featured
+│                          </span>
+│                        )}
+│                      </div>
+│                    </td>
+│                    {/* Actions */}
+│                    <td className="px-5 py-4">
+│                      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+│                        <Link
+│                          href={`/admin/artworks/${aw.id}`}
+│                          className="p-2 text-[#6b6355] hover:text-[#c9a96e] hover:bg-[#1a1a1a] rounded-sm transition-all"
+│                          title="Edit"
+│                        >
+│                          <Edit2 size={13} />
+│                        </Link>
+│                        <button
+│                          onClick={() => toggleFeatured(aw.id)}
+│                          className={`p-2 rounded-sm transition-all ${aw.featured ? "text-[#c9a96e] bg-[#c9a96e]/10" : "text-[#6b6355] hover:text-[#c9a96e] hover:bg-[#1a1a1a]"}`}
+│                          title="Toggle Featured"
+│                        >
+│                          <Star size={13} />
+│                        </button>
+│                        <button
+│                          onClick={() => togglePublish(aw.id)}
+│                          className="p-2 text-[#6b6355] hover:text-[#8a9a6e] hover:bg-[#1a1a1a] rounded-sm transition-all"
+│                          title="Toggle Published"
+│                        >
+│                          {aw.published ? <EyeOff size={13} /> : <Eye size={13} />}
+│                        </button>
+│                        <button
+│                          onClick={() => handleDelete(aw.id)}
+│                          className={`p-2 rounded-sm transition-all ${
+│                            deleteConfirm === aw.id
+│                              ? "bg-[#c0392b] text-white"
+│                              : "text-[#6b6355] hover:text-[#c0392b] hover:bg-[#2a1a1a]"
+│                          }`}
+│                          title={deleteConfirm === aw.id ? "Click again to confirm" : "Delete"}
+│                        >
+│                          <Trash2 size={13} />
+│                        </button>
+│                      </div>
+│                    </td>
+│                  </tr>
+│                ))}
+│              </tbody>
+│            </table>
+│          </div>
+│        </div>
+│  
+│        {deleteConfirm && (
+│          <div className="fixed bottom-6 right-6 bg-[#c0392b] text-white text-xs px-4 py-3 rounded-sm shadow-2xl">
+│            Click delete again to confirm permanent removal
+│          </div>
+│        )}
+│      </div>
+│    );
+│  }
+└────────────────────────────────────────────────────────────────────
+
+┌─ admin\layout.tsx ────────────────────────────────────────────────
+│  "use client";
+│  import { useSession } from "next-auth/react";
+│  import { useRouter } from "next/navigation";
+│  import { useEffect } from "react";
+│  import Link from "next/link";
+│  import { usePathname } from "next/navigation";
+│  import { LayoutDashboard, Package, PlusCircle, TrendingUp, Settings, Eye, LogOut } from "lucide-react";
+│  import { signOut } from "next-auth/react";
+│  
+│  const navItems = [
+│    { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+│    { href: "/admin/artworks", label: "Artworks", icon: Package },
+│    { href: "/admin/artworks/new", label: "Add Artwork", icon: PlusCircle },
+│    { href: "/admin/analytics", label: "Analytics", icon: TrendingUp },
+│  ];
+│  
+│  export default function AdminLayout({ children }: { children: React.ReactNode }) {
+│    const { data: session, status } = useSession();
+│    const router = useRouter();
+│    const pathname = usePathname();
+│  
+│    useEffect(() => {
+│      if (status === "loading") return;
+│      if (!session) { router.push("/auth/signin"); return; }
+│      if (!(session.user as any)?.isAdmin) { router.push("/"); return; }
+│    }, [session, status, router]);
+│  
+│    if (status === "loading" || !session || !(session.user as any)?.isAdmin) {
+│      return (
+│        <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
+│          <div className="text-[#c9a96e] font-serif text-2xl animate-pulse">Verifying access...</div>
+│        </div>
+│      );
+│    }
+│  
+│    return (
+│      <div className="min-h-screen bg-[#080808] flex">
+│        {/* Sidebar */}
+│        <aside className="w-64 flex-shrink-0 bg-[#0d0d0d] border-r border-[#1a1a1a] flex flex-col">
+│          {/* Logo */}
+│          <div className="p-8 border-b border-[#1a1a1a]">
+│            <Link href="/" className="block">
+│              <span className="font-serif text-2xl tracking-[0.3em] text-[#c9a96e]">ARTYX</span>
+│            </Link>
+│            <p className="text-[#3a3530] text-[9px] tracking-[0.3em] uppercase mt-1">Admin Console</p>
+│          </div>
+│  
+│          {/* Nav */}
+│          <nav className="flex-1 p-4 space-y-1">
+│            {navItems.map(({ href, label, icon: Icon }) => (
+│              <Link
+│                key={href}
+│                href={href}
+│                className={`flex items-center gap-3 px-4 py-3 rounded-sm text-xs tracking-widest uppercase transition-all ${
+│                  pathname === href
+│                    ? "bg-[#c9a96e]/10 text-[#c9a96e] border border-[#c9a96e]/20"
+│                    : "text-[#6b6355] hover:text-[#c9a96e] hover:bg-[#1a1a1a]"
+│                }`}
+│              >
+│                <Icon size={14} strokeWidth={1.5} />
+│                {label}
+│              </Link>
+│            ))}
+│          </nav>
+│  
+│          {/* Footer */}
+│          <div className="p-4 border-t border-[#1a1a1a] space-y-2">
+│            <Link
+│              href="/"
+│              target="_blank"
+│              className="flex items-center gap-3 px-4 py-2 text-[#6b6355] hover:text-[#c9a96e] text-xs tracking-widest uppercase transition-colors"
+│            >
+│              <Eye size={14} strokeWidth={1.5} />
+│              View Site
+│            </Link>
+│            <button
+│              onClick={() => signOut({ callbackUrl: "/" })}
+│              className="flex items-center gap-3 px-4 py-2 text-[#6b6355] hover:text-[#c0392b] text-xs tracking-widest uppercase transition-colors w-full"
+│            >
+│              <LogOut size={14} strokeWidth={1.5} />
+│              Sign Out
+│            </button>
+│            <div className="px-4 pt-2 border-t border-[#1a1a1a]">
+│              <p className="text-[#3a3530] text-[9px]">{session.user?.email}</p>
+│            </div>
+│          </div>
+│        </aside>
+│  
+│        {/* Main content */}
+│        <main className="flex-1 overflow-auto">
+│          {children}
+│        </main>
+│      </div>
+│    );
+│  }
+└────────────────────────────────────────────────────────────────────
+
+┌─ admin\page.tsx ──────────────────────────────────────────────────
+│  "use client";
+│  import { useEffect, useState } from "react";
+│  import Link from "next/link";
+│  import { TrendingUp, Package, DollarSign, Eye, PlusCircle, ArrowUpRight } from "lucide-react";
+│  import { artworks as localArtworks } from "@/lib/artworks";
+│  
+│  // In production this would fetch from Supabase; using local data for build compatibility
+│  export default function AdminDashboard() {
+│    const [stats, setStats] = useState({
+│      totalArtworks: localArtworks.length,
+│      publishedCount: localArtworks.filter(a => a.featured).length,
+│      totalRevenue: 0,
+│      totalOrders: 0,
+│    });
+│  
+│    const topArtworks = localArtworks.slice(0, 5);
+│  
+│    return (
+│      <div className="p-10 space-y-10">
+│        {/* Header */}
+│        <div className="flex items-center justify-between">
+│          <div>
+│            <p className="text-[#6b6355] text-[10px] tracking-[0.3em] uppercase mb-1">Overview</p>
+│            <h1 className="font-serif text-4xl text-[#e8e0d4]">Dashboard</h1>
+│          </div>
+│          <Link
+│            href="/admin/artworks/new"
+│            className="btn-gold flex items-center gap-2 text-[#0a0a0a] font-semibold py-3 px-6 text-xs tracking-[0.2em] uppercase"
+│          >
+│            <PlusCircle size={14} />
+│            Add Artwork
+│          </Link>
+│        </div>
+│  
+│        {/* Stats grid */}
+│        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+│          {[
+│            { label: "Total Artworks", value: stats.totalArtworks, icon: Package, color: "text-[#c9a96e]" },
+│            { label: "Featured Works", value: stats.publishedCount, icon: Eye, color: "text-[#6b9a6e]" },
+│            { label: "Total Revenue", value: `$${stats.totalRevenue.toLocaleString()}`, icon: DollarSign, color: "text-[#c9a96e]" },
+│            { label: "Total Orders", value: stats.totalOrders, icon: TrendingUp, color: "text-[#9a7a9a]" },
+│          ].map(({ label, value, icon: Icon, color }) => (
+│            <div key={label} className="bg-[#0e0e0e] border border-[#1a1a1a] rounded-sm p-6">
+│              <div className="flex items-start justify-between mb-4">
+│                <Icon size={16} className={color} strokeWidth={1.5} />
+│                <ArrowUpRight size={12} className="text-[#2a2a2a]" />
+│              </div>
+│              <p className={`font-serif text-3xl ${color} mb-1`}>{value}</p>
+│              <p className="text-[#4a4540] text-[10px] tracking-widest uppercase">{label}</p>
+│            </div>
+│          ))}
+│        </div>
+│  
+│        {/* Artworks table */}
+│        <div className="bg-[#0e0e0e] border border-[#1a1a1a] rounded-sm overflow-hidden">
+│          <div className="p-6 border-b border-[#1a1a1a] flex items-center justify-between">
+│            <h2 className="font-serif text-xl text-[#e8e0d4]">Artworks</h2>
+│            <Link href="/admin/artworks" className="text-[#c9a96e] text-xs tracking-widest uppercase hover:text-[#e8c97a] transition-colors">
+│              View All →
+│            </Link>
+│          </div>
+│          <div className="overflow-x-auto">
+│            <table className="w-full">
+│              <thead>
+│                <tr className="border-b border-[#1a1a1a]">
+│                  {["Title", "Artist", "Category", "Base Price", "Available", "Status"].map(h => (
+│                    <th key={h} className="text-left px-6 py-3 text-[9px] tracking-[0.2em] uppercase text-[#4a4540]">{h}</th>
+│                  ))}
+│                </tr>
+│              </thead>
+│              <tbody>
+│                {topArtworks.map(aw => (
+│                  <tr key={aw.id} className="border-b border-[#141414] hover:bg-[#111111] transition-colors">
+│                    <td className="px-6 py-4">
+│                      <div className="flex items-center gap-3">
+│                        <img src={aw.image} alt={aw.title} className="w-10 h-10 object-cover rounded-sm" />
+│                        <span className="font-serif text-sm text-[#e8e0d4]">{aw.title}</span>
+│                      </div>
+│                    </td>
+│                    <td className="px-6 py-4 text-[#8a7a6a] text-xs">{aw.artist}</td>
+│                    <td className="px-6 py-4 text-[#6b6355] text-xs capitalize">{aw.category}</td>
+│                    <td className="px-6 py-4 text-[#c9a96e] font-serif text-sm">${aw.basePrice.toLocaleString()}</td>
+│                    <td className="px-6 py-4 text-[#8a7a6a] text-xs">{aw.availableUnits}/{aw.totalUnits}</td>
+│                    <td className="px-6 py-4">
+│                      <span className={`text-[9px] tracking-widest uppercase px-2 py-1 rounded-sm ${
+│                        aw.featured
+│                          ? "bg-[#c9a96e]/10 text-[#c9a96e] border border-[#c9a96e]/20"
+│                          : "bg-[#1a1a1a] text-[#4a4540]"
+│                      }`}>
+│                        {aw.featured ? "Featured" : "Listed"}
+│                      </span>
+│                    </td>
+│                  </tr>
+│                ))}
+│              </tbody>
+│            </table>
+│          </div>
+│        </div>
+│  
+│        {/* Quick actions */}
+│        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+│          {[
+│            { label: "Add New Artwork", desc: "Upload and configure a new piece", href: "/admin/artworks/new", cta: "Create →" },
+│            { label: "View Analytics", desc: "Monitor pricing and demand signals", href: "/admin/analytics", cta: "View →" },
+│            { label: "Browse Gallery", desc: "See the public-facing marketplace", href: "/gallery", cta: "Open ↗" },
+│          ].map(({ label, desc, href, cta }) => (
+│            <Link key={label} href={href} className="group bg-[#0e0e0e] border border-[#1a1a1a] hover:border-[#c9a96e]/30 rounded-sm p-6 transition-all">
+│              <h3 className="font-serif text-base text-[#e8e0d4] group-hover:text-[#c9a96e] transition-colors mb-2">{label}</h3>
+│              <p className="text-[#4a4540] text-xs leading-relaxed mb-4">{desc}</p>
+│              <span className="text-[#c9a96e] text-xs tracking-widest uppercase">{cta}</span>
+│            </Link>
+│          ))}
+│        </div>
+│      </div>
+│    );
+│  }
+└────────────────────────────────────────────────────────────────────
+
+┌─ api\artworks\[id]\route.ts ──────────────────────────────────────
+│  import { NextRequest, NextResponse } from "next/server";
+│  import { getServerSession } from "next-auth/next";
+│  
+│  const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "admin@artyx.com").split(",").map(e => e.trim());
+│  
+│  async function requireAdmin() {
+│    const session = await getServerSession();
+│    if (!session?.user?.email) return false;
+│    return ADMIN_EMAILS.includes(session.user.email) || (session.user as any).isAdmin === true;
+│  }
+│  
+│  export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+│    const isAdmin = await requireAdmin();
+│    if (!isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+│  
+│    try {
+│      const body = await req.json();
+│      // In production: const artwork = await updateArtwork(params.id, body);
+│      return NextResponse.json({ artwork: { id: params.id, ...body }, message: "Updated (connect Supabase to persist)" });
+│    } catch (err: any) {
+│      return NextResponse.json({ error: err.message }, { status: 500 });
+│    }
+│  }
+│  
+│  export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+│    const isAdmin = await requireAdmin();
+│    if (!isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+│  
+│    try {
+│      // In production: await deleteArtwork(params.id);
+│      return NextResponse.json({ success: true });
+│    } catch (err: any) {
+│      return NextResponse.json({ error: err.message }, { status: 500 });
+│    }
+│  }
+└────────────────────────────────────────────────────────────────────
+
+┌─ api\artworks\route.ts ───────────────────────────────────────────
+│  import { NextRequest, NextResponse } from "next/server";
+│  import { getServerSession } from "next-auth/next";
+│  
+│  // In production, import from Supabase queries:
+│  // import { fetchAllArtworksAdmin, createArtwork } from "@/lib/supabase/queries";
+│  
+│  const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "admin@artyx.com").split(",").map(e => e.trim());
+│  
+│  async function requireAdmin(req: NextRequest) {
+│    const session = await getServerSession();
+│    if (!session?.user?.email) return false;
+│    return ADMIN_EMAILS.includes(session.user.email) || (session.user as any).isAdmin === true;
+│  }
+│  
+│  export async function GET(req: NextRequest) {
+│    try {
+│      // In production: const artworks = await fetchAllArtworksAdmin();
+│      // For now returning empty — client uses local data
+│      return NextResponse.json({ artworks: [] });
+│    } catch (err: any) {
+│      return NextResponse.json({ error: err.message }, { status: 500 });
+│    }
+│  }
+│  
+│  export async function POST(req: NextRequest) {
+│    const isAdmin = await requireAdmin(req);
+│    if (!isAdmin) {
+│      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+│    }
+│  
+│    try {
+│      const body = await req.json();
+│  
+│      // Validate required fields
+│      if (!body.title || !body.artist || !body.base_price || !body.image || !body.category) {
+│        return NextResponse.json({ error: "Missing required fields: title, artist, base_price, image, category" }, { status: 400 });
+│      }
+│  
+│      if (isNaN(body.base_price) || body.base_price <= 0) {
+│        return NextResponse.json({ error: "base_price must be a positive number" }, { status: 400 });
+│      }
+│  
+│      // In production with Supabase:
+│      // const artwork = await createArtwork({
+│      //   title: body.title,
+│      //   artist: body.artist,
+│      //   artist_bio: body.artist_bio ?? "",
+│      //   category: body.category,
+│      //   base_price: body.base_price,
+│      //   image: body.image,
+│      //   images: body.images ?? [body.image],
+│      //   story: body.story ?? "",
+│      //   medium: body.medium ?? "",
+│      //   dimensions: body.dimensions ?? "",
+│      //   year: body.year ?? new Date().getFullYear(),
+│      //   edition: body.edition ?? "Unique",
+│      //   total_units: body.total_units ?? 1,
+│      //   available_units: body.available_units ?? 1,
+│      //   tags: body.tags ?? [],
+│      //   featured: body.featured ?? false,
+│      //   published: body.published ?? true,
+│      // });
+│      // return NextResponse.json({ artwork });
+│  
+│      // Demo response without DB
+│      return NextResponse.json({
+│        artwork: { id: `new-${Date.now()}`, ...body },
+│        message: "Artwork created (demo mode — connect Supabase to persist)",
+│      });
+│    } catch (err: any) {
+│      return NextResponse.json({ error: err.message }, { status: 500 });
+│    }
+│  }
+└────────────────────────────────────────────────────────────────────
+
+┌─ api\auth\[...nextauth]\route.ts ─────────────────────────────────
+│  import NextAuth from "next-auth";
+│  import Credentials from "next-auth/providers/credentials";
+│  import Google from "next-auth/providers/google";
+│  
+│  const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "admin@artyx.com").split(",").map(e => e.trim());
+│  
+│  const handler = NextAuth({
+│    providers: [
+│      Credentials({
+│        name: "Demo Account",
+│        credentials: {
+│          email: { label: "Email", type: "email" },
+│          password: { label: "Password", type: "password" },
+│        },
+│        async authorize(credentials) {
+│          if (credentials?.email && credentials?.password) {
+│            const email = credentials.email as string;
+│            return {
+│              id: `demo-${email}`,
+│              name: email === "admin@artyx.com" ? "Admin" : "Alexander Pemberton",
+│              email,
+│              image: null,
+│            };
+│          }
+│          return null;
+│        },
+│      }),
+│      Google({
+│        clientId: process.env.GOOGLE_CLIENT_ID ?? "",
+│        clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+│      }),
+│    ],
+│    session: { strategy: "jwt" },
+│    pages: { signIn: "/auth/signin" },
+│    secret: process.env.NEXTAUTH_SECRET ?? "artyx-secret-2024",
+│    callbacks: {
+│      async jwt({ token, user }) {
+│        if (user) {
+│          token.isAdmin = ADMIN_EMAILS.includes(user.email ?? "");
+│        }
+│        return token;
+│      },
+│      async session({ session, token }) {
+│        if (session.user) {
+│          (session.user as any).id = token.sub ?? "demo-user";
+│          (session.user as any).isAdmin = token.isAdmin ?? false;
+│        }
+│        return session;
+│      },
+│    },
+│  });
+│  
+│  export { handler as GET, handler as POST };
+└────────────────────────────────────────────────────────────────────
+
+┌─ artwork\[id]\page.tsx ───────────────────────────────────────────
+│  "use client";
+│  import { useEffect, useState, useRef } from "react";
+│  import { useParams, useRouter } from "next/navigation";
+│  import Link from "next/link";
+│  import { getArtworkById, artworks } from "@/lib/artworks";
+│  import { useStore } from "@/lib/store";
+│  import { PricingPanel } from "@/components/artwork/PricingPanel";
+│  import { ArtworkCard } from "@/components/artwork/ArtworkCard";
+│  import { PricingResult } from "@/lib/pricing";
+│  import { Heart, ShoppingBag, ChevronLeft, TrendingUp, Shield, Truck, Award } from "lucide-react";
+│  import { PriceHistoryChart } from "@/components/artwork/PriceHistoryChart";
+│  
+│  export default function ArtworkDetailPage() {
+│    const params = useParams();
+│    const router = useRouter();
+│    const id = params.id as string;
+│    const artwork = getArtworkById(id);
+│  
+│    const initializeArtwork = useStore(s => s.initializeArtwork);
+│    const getPricing = useStore(s => s.getPricing);
+│    const recordView = useStore(s => s.recordView);
+│    const recordEngagedView = useStore(s => s.recordEngagedView);
+│    const recordRepeatView = useStore(s => s.recordRepeatView);
+│    const recordTimeSpent = useStore(s => s.recordTimeSpent);
+│    const addToCart = useStore(s => s.addToCart);
+│    const toggleWishlist = useStore(s => s.toggleWishlist);
+│    const isWishlisted = useStore(s => s.isWishlisted);
+│    const cart = useStore(s => s.cart);
+│  
+│    const [pricing, setPricing] = useState<PricingResult | null>(null);
+│    const [activeImage, setActiveImage] = useState(0);
+│    const [addedToCart, setAddedToCart] = useState(false);
+│    const [prevPrice, setPrevPrice] = useState<number | null>(null);
+│    const [priceChanged, setPriceChanged] = useState(false);
+│    const timeRef = useRef<NodeJS.Timeout | null>(null);
+│    const startTimeRef = useRef<number>(Date.now());
+│    const hasViewed = useRef(false);
+│  
+│    useEffect(() => {
+│      if (!artwork) return;
+│      initializeArtwork(id);
+│      
+│      // Record view
+│      const alreadyViewed = sessionStorage.getItem(`viewed-${id}`);
+│      if (alreadyViewed) {
+│        recordRepeatView(id);
+│      } else {
+│        recordView(id);
+│        recordEngagedView(id); // opening the detail page = engaged view
+│        sessionStorage.setItem(`viewed-${id}`, "1");
+│      }
+│      hasViewed.current = true;
+│      startTimeRef.current = Date.now();
+│  
+│      return () => {
+│        // Record time spent on unmount
+│        const seconds = Math.round((Date.now() - startTimeRef.current) / 1000);
+│        if (seconds > 3) recordTimeSpent(id, seconds);
+│      };
+│    }, [id, artwork]);
+│  
+│    // Poll pricing
+│    useEffect(() => {
+│      const interval = setInterval(() => {
+│        const p = getPricing(id);
+│        if (p) {
+│          setPricing(prev => {
+│            if (prev && prev.currentPrice !== p.currentPrice) {
+│              setPrevPrice(prev.currentPrice);
+│              setPriceChanged(true);
+│              setTimeout(() => setPriceChanged(false), 800);
+│            }
+│            return p;
+│          });
+│        }
+│      }, 100);
+│      return () => clearInterval(interval);
+│    }, [id, getPricing]);
+│  
+│    useEffect(() => {
+│      const inCart = cart.some(i => i.artworkId === id);
+│      setAddedToCart(inCart);
+│    }, [cart, id]);
+│  
+│    if (!artwork) {
+│      return (
+│        <div className="min-h-screen flex items-center justify-center">
+│          <div className="text-center">
+│            <p className="font-serif text-3xl text-[#3a3530] mb-4">Work Not Found</p>
+│            <Link href="/gallery" className="text-[#c9a96e] text-sm tracking-widest uppercase">Return to Gallery</Link>
+│          </div>
+│        </div>
+│      );
+│    }
+│  
+│    const wishlisted = isWishlisted(id);
+│    const related = artworks.filter(a => a.id !== id && (a.category === artwork.category || a.artist === artwork.artist)).slice(0, 4);
+│    const currentPrice = pricing?.currentPrice ?? artwork.basePrice;
+│  
+│    const handleAddToCart = () => {
+│      if (addedToCart) {
+│        const event = new CustomEvent("openCart");
+│        window.dispatchEvent(event);
+│      } else {
+│        addToCart(id, currentPrice);
+│        setAddedToCart(true);
+│      }
+│    };
+│  
+│    const badgeLabels: Record<string, string> = {
+│      hot: "🔥 HOT",
+│      bestseller: "★ BESTSELLER",
+│      rising: "↑ RISING",
+│      exclusive: "◆ EXCLUSIVE",
+│    };
+│  
+│    return (
+│      <div className="min-h-screen pt-24">
+│        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
+│          {/* Breadcrumb */}
+│          <div className="flex items-center gap-3 mb-12 text-xs tracking-widest uppercase">
+│            <Link href="/gallery" className="flex items-center gap-1 text-[#6b6355] hover:text-[#c9a96e] transition-colors">
+│              <ChevronLeft size={12} /> Gallery
+│            </Link>
+│            <span className="text-[#2a2a2a]">/</span>
+│            <span className="text-[#c9a96e] capitalize">{artwork.category}</span>
+│            <span className="text-[#2a2a2a]">/</span>
+│            <span className="text-[#4a4540]">{artwork.title}</span>
+│          </div>
+│  
+│          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+│            {/* Images - left */}
+│            <div className="lg:col-span-7 space-y-4">
+│              {/* Main image */}
+│              <div className="relative img-reveal aspect-[4/5] bg-[#111111] rounded-sm overflow-hidden">
+│                <img
+│                  src={artwork.images[activeImage] ?? artwork.image}
+│                  alt={artwork.title}
+│                  className="w-full h-full object-cover"
+│                />
+│                
+│                {pricing?.badge && (
+│                  <div className={`absolute top-4 left-4 text-[10px] font-bold tracking-[0.15em] px-3 py-1.5 rounded-sm text-white ${
+│                    pricing.badge === "hot" ? "badge-hot" :
+│                    pricing.badge === "bestseller" ? "badge-bestseller" :
+│                    pricing.badge === "rising" ? "badge-rising" : "badge-exclusive"
+│                  }`}>
+│                    {badgeLabels[pricing.badge]}
+│                  </div>
+│                )}
+│  
+│                {/* Price spike overlay */}
+│                {pricing && pricing.percentageChange > 10 && (
+│                  <div className="absolute top-4 right-4 bg-[#0a0a0a]/80 backdrop-blur-sm border border-[#4ade80]/30 px-3 py-2 rounded-sm">
+│                    <div className="flex items-center gap-1.5">
+│                      <TrendingUp size={12} className="text-[#4ade80]" />
+│                      <span className="text-[#4ade80] text-xs font-bold">+{pricing.percentageChange}% vs base</span>
+│                    </div>
+│                  </div>
+│                )}
+│              </div>
+│  
+│              {/* Thumbnails */}
+│              {artwork.images.length > 1 && (
+│                <div className="flex gap-3">
+│                  {artwork.images.map((img, i) => (
+│                    <button
+│                      key={i}
+│                      onClick={() => setActiveImage(i)}
+│                      className={`w-20 h-20 rounded-sm overflow-hidden border-2 transition-all ${
+│                        activeImage === i ? "border-[#c9a96e]" : "border-transparent opacity-50 hover:opacity-80"
+│                      }`}
+│                    >
+│                      <img src={img} alt="" className="w-full h-full object-cover" />
+│                    </button>
+│                  ))}
+│                </div>
+│              )}
+│            </div>
+│  
+│            {/* Info + Buy - right */}
+│            <div className="lg:col-span-5 space-y-8">
+│              {/* Title block */}
+│              <div>
+│                <p className="text-[10px] tracking-[0.3em] uppercase text-[#c9a96e] mb-3">{artwork.category} · {artwork.year}</p>
+│                <h1 className="font-serif text-4xl lg:text-5xl text-[#e8e0d4] leading-tight mb-2">{artwork.title}</h1>
+│                <p className="text-[#8a7a6a] text-sm tracking-widest uppercase">{artwork.artist}</p>
+│              </div>
+│  
+│              <div className="divider-gold" />
+│  
+│              {/* Price block */}
+│              <div className="bg-[#0e0e0e] border border-[#1e1e1e] rounded-sm p-6">
+│                <div className="flex items-start justify-between mb-2">
+│                  <div>
+│                    <p className="text-[9px] tracking-[0.3em] uppercase text-[#6b6355] mb-1">Current Market Price</p>
+│                    <div className={`font-serif text-4xl text-[#c9a96e] ${priceChanged ? "price-change" : ""}`}>
+│                      ${currentPrice.toLocaleString()}
+│                    </div>
+│                  </div>
+│                  {pricing && pricing.percentageChange !== 0 && (
+│                    <div className={`text-right ${pricing.percentageChange > 0 ? "text-[#4ade80]" : "text-[#ef4444]"}`}>
+│                      <div className="flex items-center gap-1 justify-end">
+│                        <TrendingUp size={14} />
+│                        <span className="font-bold text-lg">{pricing.percentageChange > 0 ? "+" : ""}{pricing.percentageChange}%</span>
+│                      </div>
+│                      <p className="text-xs opacity-70">vs. base ${artwork.basePrice.toLocaleString()}</p>
+│                    </div>
+│                  )}
+│                </div>
+│                {prevPrice && priceChanged && (
+│                  <p className="text-[#6b6355] text-xs mt-1">
+│                    Previous: <span className="line-through">${prevPrice.toLocaleString()}</span>
+│                  </p>
+│                )}
+│                <p className="text-[#4a4540] text-[10px] mt-3">
+│                  Prices update in real time based on collector demand. Locked at checkout.
+│                </p>
+│              </div>
+│  
+│              {/* Edition info */}
+│              <div className="grid grid-cols-2 gap-3">
+│                {[
+│                  { label: "Edition", value: artwork.edition },
+│                  { label: "Medium", value: artwork.medium },
+│                  { label: "Dimensions", value: artwork.dimensions },
+│                  { label: "Availability", value: `${artwork.availableUnits} of ${artwork.totalUnits}` },
+│                ].map(({ label, value }) => (
+│                  <div key={label} className="bg-[#0d0d0d] border border-[#1a1a1a] rounded-sm p-3">
+│                    <p className="text-[9px] tracking-[0.2em] uppercase text-[#6b6355] mb-1">{label}</p>
+│                    <p className="text-[#c9b87a] text-xs font-light">{value}</p>
+│                  </div>
+│                ))}
+│              </div>
+│  
+│              {/* Actions */}
+│              <div className="space-y-3">
+│                <button
+│                  onClick={handleAddToCart}
+│                  className={`w-full py-4 text-xs tracking-[0.25em] uppercase font-semibold transition-all flex items-center justify-center gap-3 ${
+│                    addedToCart
+│                      ? "bg-[#1a1a1a] border border-[#c9a96e] text-[#c9a96e] hover:bg-[#c9a96e]/10"
+│                      : "btn-gold text-[#0a0a0a]"
+│                  }`}
+│                >
+│                  <ShoppingBag size={16} strokeWidth={1.5} />
+│                  {addedToCart ? "View in Collection" : "Acquire This Work"}
+│                </button>
+│                <button
+│                  onClick={() => toggleWishlist(id)}
+│                  className={`w-full py-3 border text-xs tracking-[0.2em] uppercase flex items-center justify-center gap-2 transition-all ${
+│                    wishlisted
+│                      ? "border-[#c9a96e]/50 text-[#c9a96e] bg-[#c9a96e]/5"
+│                      : "border-[#1e1e1e] text-[#6b6355] hover:border-[#3a3530] hover:text-[#8a7a6a]"
+│                  }`}
+│                >
+│                  <Heart size={14} className={wishlisted ? "fill-[#c9a96e]" : ""} />
+│                  {wishlisted ? "Saved to Collection" : "Save to Wishlist"}
+│                </button>
+│              </div>
+│  
+│              {/* Trust signals */}
+│              <div className="grid grid-cols-3 gap-3">
+│                {[
+│                  { icon: Shield, label: "Authenticated" },
+│                  { icon: Truck, label: "White Glove Delivery" },
+│                  { icon: Award, label: "Certified Provenance" },
+│                ].map(({ icon: Icon, label }) => (
+│                  <div key={label} className="flex flex-col items-center gap-1.5 text-center">
+│                    <Icon size={16} className="text-[#c9a96e]" strokeWidth={1.5} />
+│                    <span className="text-[9px] tracking-widest uppercase text-[#6b6355]">{label}</span>
+│                  </div>
+│                ))}
+│              </div>
+│            </div>
+│          </div>
+│  
+│          {/* Story section */}
+│          <div className="mt-20 grid grid-cols-1 lg:grid-cols-12 gap-12">
+│            <div className="lg:col-span-7 space-y-8">
+│              <div>
+│                <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-4">The Story</p>
+│                <h2 className="font-serif text-3xl text-[#e8e0d4] mb-6">About This Work</h2>
+│                <div className="divider-gold mb-8" />
+│                <p className="text-[#8a7a6a] font-light leading-[1.9] text-base">{artwork.story}</p>
+│              </div>
+│  
+│              {/* Artist */}
+│              <div className="border border-[#1a1a1a] rounded-sm p-6">
+│                <p className="text-[9px] tracking-[0.3em] uppercase text-[#6b6355] mb-3">About the Artist</p>
+│                <h3 className="font-serif text-xl text-[#c9a96e] mb-3">{artwork.artist}</h3>
+│                <p className="text-[#8a7a6a] font-light text-sm leading-relaxed">{artwork.artistBio}</p>
+│              </div>
+│  
+│              {/* Tags */}
+│              <div className="flex flex-wrap gap-2">
+│                {artwork.tags.map(tag => (
+│                  <span key={tag} className="text-[10px] tracking-widest uppercase px-3 py-1.5 border border-[#1e1e1e] text-[#6b6355] rounded-sm">
+│                    {tag}
+│                  </span>
+│                ))}
+│              </div>
+│            </div>
+│  
+│            {/* Pricing panel + history */}
+│            <div className="lg:col-span-5 space-y-6">
+│              {pricing && <PricingPanel pricing={pricing} />}
+│              <PriceHistoryChart
+│                artworkId={id}
+│                basePrice={artwork.basePrice}
+│                currentPrice={pricing?.currentPrice ?? artwork.basePrice}
+│              />
+│            </div>
+│          </div>
+│  
+│          {/* Related works */}
+│          {related.length > 0 && (
+│            <div className="mt-32">
+│              <div className="mb-12">
+│                <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-4">Discover More</p>
+│                <h2 className="font-serif text-3xl text-[#e8e0d4]">Related Works</h2>
+│              </div>
+│              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+│                {related.map((aw, i) => (
+│                  <ArtworkCard key={aw.id} artwork={aw} index={i} />
+│                ))}
+│              </div>
+│            </div>
+│          )}
+│        </div>
+│      </div>
+│    );
+│  }
+└────────────────────────────────────────────────────────────────────
+
+┌─ auth\signin\page.tsx ────────────────────────────────────────────
+│  "use client";
+│  import { useState } from "react";
+│  import { signIn } from "next-auth/react";
+│  import { useRouter } from "next/navigation";
+│  import Link from "next/link";
+│  
+│  export default function SignInPage() {
+│    const [email, setEmail] = useState("");
+│    const [password, setPassword] = useState("");
+│    const [loading, setLoading] = useState(false);
+│    const [error, setError] = useState("");
+│    const router = useRouter();
+│  
+│    const handleSubmit = async (e: React.FormEvent) => {
+│      e.preventDefault();
+│      setLoading(true);
+│      setError("");
+│      const res = await signIn("credentials", {
+│        email,
+│        password,
+│        redirect: false,
+│      });
+│      setLoading(false);
+│      if (res?.ok) {
+│        router.push("/gallery");
+│      } else {
+│        setError("Invalid credentials. Try any email and password for demo.");
+│      }
+│    };
+│  
+│    return (
+│      <div className="min-h-screen flex">
+│        {/* Left — art image */}
+│        <div className="hidden lg:block lg:w-1/2 relative">
+│          <img
+│            src="https://images.unsplash.com/photo-1541367777708-7905fe3296c0?w=900&q=90"
+│            alt="Art"
+│            className="absolute inset-0 w-full h-full object-cover"
+│            style={{ filter: "brightness(0.5) contrast(1.2)" }}
+│          />
+│          <div className="absolute inset-0 bg-gradient-to-r from-transparent to-[#0a0a0a]" />
+│          <div className="absolute bottom-16 left-12">
+│            <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-3">Elena Vasquez</p>
+│            <h2 className="font-serif text-3xl text-[#e8e0d4] mb-2">Crimson Dissolution</h2>
+│            <p className="text-[#6b6355] text-sm">Oil and gold leaf on linen · 2023</p>
+│          </div>
+│        </div>
+│  
+│        {/* Right — form */}
+│        <div className="w-full lg:w-1/2 flex items-center justify-center p-12">
+│          <div className="w-full max-w-md">
+│            <Link href="/" className="block mb-12">
+│              <span className="font-serif text-3xl tracking-[0.3em] text-[#c9a96e]">ARTYX</span>
+│            </Link>
+│  
+│            <h1 className="font-serif text-4xl text-[#e8e0d4] mb-2">Welcome back</h1>
+│            <p className="text-[#6b6355] text-sm font-light mb-10">
+│              Sign in to your collector account
+│            </p>
+│  
+│            <form onSubmit={handleSubmit} className="space-y-5">
+│              <div>
+│                <label className="block text-[10px] tracking-[0.2em] uppercase text-[#6b6355] mb-2">Email</label>
+│                <input
+│                  type="email"
+│                  value={email}
+│                  onChange={e => setEmail(e.target.value)}
+│                  placeholder="collector@example.com"
+│                  className="w-full bg-[#111111] border border-[#1e1e1e] rounded-sm px-4 py-3 text-[#e8e0d4] text-sm placeholder-[#3a3530] focus:outline-none focus:border-[#c9a96e] transition-colors"
+│                  required
+│                />
+│              </div>
+│              <div>
+│                <label className="block text-[10px] tracking-[0.2em] uppercase text-[#6b6355] mb-2">Password</label>
+│                <input
+│                  type="password"
+│                  value={password}
+│                  onChange={e => setPassword(e.target.value)}
+│                  placeholder="••••••••"
+│                  className="w-full bg-[#111111] border border-[#1e1e1e] rounded-sm px-4 py-3 text-[#e8e0d4] text-sm placeholder-[#3a3530] focus:outline-none focus:border-[#c9a96e] transition-colors"
+│                  required
+│                />
+│              </div>
+│  
+│              {error && (
+│                <p className="text-[#c0392b] text-xs">{error}</p>
+│              )}
+│  
+│              <button
+│                type="submit"
+│                disabled={loading}
+│                className="btn-gold w-full py-4 text-[#0a0a0a] font-semibold text-xs tracking-[0.25em] uppercase disabled:opacity-50"
+│              >
+│                {loading ? "Authenticating..." : "Enter Collection"}
+│              </button>
+│            </form>
+│  
+│            <div className="mt-6 text-center">
+│              <p className="text-[#4a4540] text-xs">Demo: use any email and any password</p>
+│            </div>
+│  
+│            <div className="mt-8 pt-8 border-t border-[#1a1a1a]">
+│              <button
+│                onClick={() => signIn("google", { callbackUrl: "/gallery" })}
+│                className="w-full py-3 border border-[#1e1e1e] text-[#8a7a6a] text-xs tracking-widest uppercase hover:border-[#3a3530] hover:text-[#c9a96e] transition-all flex items-center justify-center gap-3"
+│              >
+│                <svg width="14" height="14" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+│                Continue with Google
+│              </button>
+│            </div>
+│  
+│            <p className="text-center mt-8 text-[#3a3530] text-xs">
+│              Don't have an account?{" "}
+│              <Link href="/" className="text-[#c9a96e] hover:text-[#e8c97a] transition-colors">
+│                Browse as Guest
+│              </Link>
+│            </p>
+│          </div>
+│        </div>
+│      </div>
+│    );
+│  }
+└────────────────────────────────────────────────────────────────────
+
+┌─ checkout\page.tsx ───────────────────────────────────────────────
+│  "use client";
+│  import { useState } from "react";
+│  import { useStore } from "@/lib/store";
+│  import { artworks } from "@/lib/artworks";
+│  import Link from "next/link";
+│  import { Shield, Lock, ChevronLeft, CreditCard, Check } from "lucide-react";
+│  
+│  export default function CheckoutPage() {
+│    const cart = useStore(s => s.cart);
+│    const artworkStates = useStore(s => s.artworkStates);
+│    const clearCart = useStore(s => s.clearCart);
+│    const recordPurchase = useStore(s => s.recordPurchase);
+│  
+│    const [step, setStep] = useState<"review" | "payment" | "success">("review");
+│    const [loading, setLoading] = useState(false);
+│    const [form, setForm] = useState({
+│      name: "",
+│      email: "",
+│      address: "",
+│      city: "",
+│      country: "United States",
+│      cardNumber: "",
+│      expiry: "",
+│      cvv: "",
+│    });
+│  
+│    const total = cart.reduce((sum, item) => {
+│      const state = artworkStates[item.artworkId];
+│      const price = state?.pricing?.currentPrice ?? item.priceAtAdd;
+│      return sum + price;
+│    }, 0);
+│  
+│    const handlePurchase = async () => {
+│      setLoading(true);
+│      await new Promise(r => setTimeout(r, 2000));
+│      cart.forEach(item => recordPurchase(item.artworkId));
+│      clearCart();
+│      setStep("success");
+│      setLoading(false);
+│    };
+│  
+│    if (cart.length === 0 && step !== "success") {
+│      return (
+│        <div className="min-h-screen pt-32 flex items-center justify-center">
+│          <div className="text-center space-y-4">
+│            <p className="font-serif text-3xl text-[#3a3530]">Your collection is empty</p>
+│            <Link href="/gallery" className="text-[#c9a96e] text-xs tracking-widest uppercase hover:text-[#e8c97a] transition-colors">
+│              Browse Gallery
+│            </Link>
+│          </div>
+│        </div>
+│      );
+│    }
+│  
+│    if (step === "success") {
+│      return (
+│        <div className="min-h-screen pt-32 flex items-center justify-center">
+│          <div className="text-center space-y-8 max-w-lg px-6">
+│            <div className="w-20 h-20 rounded-full bg-[#c9a96e]/10 border border-[#c9a96e]/30 flex items-center justify-center mx-auto pulse-gold">
+│              <Check size={32} className="text-[#c9a96e]" />
+│            </div>
+│            <div>
+│              <h1 className="font-serif text-4xl text-[#e8e0d4] mb-3">Acquisition Complete</h1>
+│              <p className="text-[#6b6355] font-light leading-relaxed">
+│                Your works are authenticated, insured, and will arrive via white-glove delivery within 
+│                7–14 business days. You will receive provenance certificates and care instructions.
+│              </p>
+│            </div>
+│            <div className="border border-[#1a1a1a] rounded-sm p-6 text-left space-y-3">
+│              <p className="text-[9px] tracking-[0.3em] uppercase text-[#c9a96e]">Confirmation</p>
+│              <p className="text-[#8a7a6a] text-sm font-mono">ARTYX-{Math.random().toString(36).slice(2, 10).toUpperCase()}</p>
+│              <p className="text-[#6b6355] text-xs">A receipt has been sent to your email</p>
+│            </div>
+│            <Link href="/gallery" className="btn-gold inline-block text-[#0a0a0a] font-semibold py-4 px-10 text-xs tracking-[0.25em] uppercase">
+│              Continue Collecting
+│            </Link>
+│          </div>
+│        </div>
+│      );
+│    }
+│  
+│    return (
+│      <div className="min-h-screen pt-32 pb-24">
+│        <div className="max-w-5xl mx-auto px-6">
+│          {/* Header */}
+│          <div className="flex items-center gap-4 mb-12">
+│            <Link href="/gallery" className="flex items-center gap-1 text-[#6b6355] hover:text-[#c9a96e] transition-colors text-xs tracking-widest uppercase">
+│              <ChevronLeft size={12} /> Gallery
+│            </Link>
+│            <span className="text-[#2a2a2a]">/</span>
+│            <span className="text-[#c9a96e] text-xs tracking-widest uppercase">Checkout</span>
+│          </div>
+│  
+│          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+│            {/* Form */}
+│            <div className="lg:col-span-7 space-y-8">
+│              <div>
+│                <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-3">Acquisition</p>
+│                <h1 className="font-serif text-4xl text-[#e8e0d4]">Complete Purchase</h1>
+│              </div>
+│  
+│              {/* Collector info */}
+│              <div className="space-y-4">
+│                <h2 className="text-[10px] tracking-[0.25em] uppercase text-[#6b6355] pb-3 border-b border-[#1a1a1a]">Collector Information</h2>
+│                <div className="grid grid-cols-2 gap-4">
+│                  <div className="col-span-2">
+│                    <label className="block text-[10px] tracking-widest uppercase text-[#6b6355] mb-2">Full Name</label>
+│                    <input
+│                      value={form.name}
+│                      onChange={e => setForm({...form, name: e.target.value})}
+│                      className="w-full bg-[#111111] border border-[#1e1e1e] rounded-sm px-4 py-3 text-[#e8e0d4] text-sm placeholder-[#3a3530] focus:outline-none focus:border-[#c9a96e] transition-colors"
+│                      placeholder="Alexander Pemberton"
+│                    />
+│                  </div>
+│                  <div className="col-span-2">
+│                    <label className="block text-[10px] tracking-widest uppercase text-[#6b6355] mb-2">Email</label>
+│                    <input
+│                      type="email"
+│                      value={form.email}
+│                      onChange={e => setForm({...form, email: e.target.value})}
+│                      className="w-full bg-[#111111] border border-[#1e1e1e] rounded-sm px-4 py-3 text-[#e8e0d4] text-sm placeholder-[#3a3530] focus:outline-none focus:border-[#c9a96e] transition-colors"
+│                      placeholder="collector@example.com"
+│                    />
+│                  </div>
+│                </div>
+│              </div>
+│  
+│              {/* Delivery */}
+│              <div className="space-y-4">
+│                <h2 className="text-[10px] tracking-[0.25em] uppercase text-[#6b6355] pb-3 border-b border-[#1a1a1a]">Delivery Address</h2>
+│                <div className="grid grid-cols-2 gap-4">
+│                  <div className="col-span-2">
+│                    <label className="block text-[10px] tracking-widest uppercase text-[#6b6355] mb-2">Street Address</label>
+│                    <input
+│                      value={form.address}
+│                      onChange={e => setForm({...form, address: e.target.value})}
+│                      className="w-full bg-[#111111] border border-[#1e1e1e] rounded-sm px-4 py-3 text-[#e8e0d4] text-sm placeholder-[#3a3530] focus:outline-none focus:border-[#c9a96e] transition-colors"
+│                      placeholder="740 Park Avenue, Apartment 6B"
+│                    />
+│                  </div>
+│                  <div>
+│                    <label className="block text-[10px] tracking-widest uppercase text-[#6b6355] mb-2">City</label>
+│                    <input
+│                      value={form.city}
+│                      onChange={e => setForm({...form, city: e.target.value})}
+│                      className="w-full bg-[#111111] border border-[#1e1e1e] rounded-sm px-4 py-3 text-[#e8e0d4] text-sm placeholder-[#3a3530] focus:outline-none focus:border-[#c9a96e] transition-colors"
+│                      placeholder="New York"
+│                    />
+│                  </div>
+│                  <div>
+│                    <label className="block text-[10px] tracking-widest uppercase text-[#6b6355] mb-2">Country</label>
+│                    <input
+│                      value={form.country}
+│                      onChange={e => setForm({...form, country: e.target.value})}
+│                      className="w-full bg-[#111111] border border-[#1e1e1e] rounded-sm px-4 py-3 text-[#e8e0d4] text-sm placeholder-[#3a3530] focus:outline-none focus:border-[#c9a96e] transition-colors"
+│                    />
+│                  </div>
+│                </div>
+│              </div>
+│  
+│              {/* Payment */}
+│              <div className="space-y-4">
+│                <div className="flex items-center justify-between pb-3 border-b border-[#1a1a1a]">
+│                  <h2 className="text-[10px] tracking-[0.25em] uppercase text-[#6b6355]">Payment</h2>
+│                  <div className="flex items-center gap-1 text-[#6b6355] text-[10px]">
+│                    <Lock size={10} /> Secured by Stripe
+│                  </div>
+│                </div>
+│                <div>
+│                  <label className="block text-[10px] tracking-widest uppercase text-[#6b6355] mb-2">Card Number</label>
+│                  <input
+│                    value={form.cardNumber}
+│                    onChange={e => setForm({...form, cardNumber: e.target.value})}
+│                    className="w-full bg-[#111111] border border-[#1e1e1e] rounded-sm px-4 py-3 text-[#e8e0d4] text-sm placeholder-[#3a3530] focus:outline-none focus:border-[#c9a96e] transition-colors font-mono"
+│                    placeholder="4242 4242 4242 4242"
+│                    maxLength={19}
+│                  />
+│                </div>
+│                <div className="grid grid-cols-2 gap-4">
+│                  <div>
+│                    <label className="block text-[10px] tracking-widest uppercase text-[#6b6355] mb-2">Expiry</label>
+│                    <input
+│                      value={form.expiry}
+│                      onChange={e => setForm({...form, expiry: e.target.value})}
+│                      className="w-full bg-[#111111] border border-[#1e1e1e] rounded-sm px-4 py-3 text-[#e8e0d4] text-sm placeholder-[#3a3530] focus:outline-none focus:border-[#c9a96e] transition-colors font-mono"
+│                      placeholder="MM/YY"
+│                      maxLength={5}
+│                    />
+│                  </div>
+│                  <div>
+│                    <label className="block text-[10px] tracking-widest uppercase text-[#6b6355] mb-2">CVV</label>
+│                    <input
+│                      value={form.cvv}
+│                      onChange={e => setForm({...form, cvv: e.target.value})}
+│                      className="w-full bg-[#111111] border border-[#1e1e1e] rounded-sm px-4 py-3 text-[#e8e0d4] text-sm placeholder-[#3a3530] focus:outline-none focus:border-[#c9a96e] transition-colors font-mono"
+│                      placeholder="•••"
+│                      maxLength={4}
+│                    />
+│                  </div>
+│                </div>
+│              </div>
+│  
+│              <button
+│                onClick={handlePurchase}
+│                disabled={loading}
+│                className="btn-gold w-full py-5 text-[#0a0a0a] font-semibold text-xs tracking-[0.25em] uppercase disabled:opacity-50 flex items-center justify-center gap-3"
+│              >
+│                <CreditCard size={16} strokeWidth={1.5} />
+│                {loading ? "Processing Acquisition..." : `Complete Purchase — $${total.toLocaleString()}`}
+│              </button>
+│            </div>
+│  
+│            {/* Order summary */}
+│            <div className="lg:col-span-5">
+│              <div className="bg-[#0e0e0e] border border-[#1e1e1e] rounded-sm p-6 sticky top-28">
+│                <h2 className="text-[10px] tracking-[0.25em] uppercase text-[#6b6355] mb-6 pb-4 border-b border-[#1a1a1a]">Order Summary</h2>
+│                <div className="space-y-4 mb-6">
+│                  {cart.map(item => {
+│                    const artwork = artworks.find(a => a.id === item.artworkId);
+│                    const state = artworkStates[item.artworkId];
+│                    const price = state?.pricing?.currentPrice ?? item.priceAtAdd;
+│                    if (!artwork) return null;
+│                    return (
+│                      <div key={item.artworkId} className="flex gap-3">
+│                        <img src={artwork.image} alt={artwork.title} className="w-16 h-16 object-cover rounded-sm" />
+│                        <div className="flex-1">
+│                          <p className="font-serif text-sm text-[#e8e0d4]">{artwork.title}</p>
+│                          <p className="text-[#6b6355] text-xs">{artwork.artist}</p>
+│                          <p className="text-[#c9a96e] text-sm font-serif mt-1">${price.toLocaleString()}</p>
+│                        </div>
+│                      </div>
+│                    );
+│                  })}
+│                </div>
+│                <div className="divider-gold mb-4" />
+│                <div className="space-y-2 mb-4">
+│                  <div className="flex justify-between text-xs text-[#6b6355]">
+│                    <span>Subtotal</span>
+│                    <span>${total.toLocaleString()}</span>
+│                  </div>
+│                  <div className="flex justify-between text-xs text-[#6b6355]">
+│                    <span>White Glove Delivery</span>
+│                    <span>Complimentary</span>
+│                  </div>
+│                  <div className="flex justify-between text-xs text-[#6b6355]">
+│                    <span>Insurance</span>
+│                    <span>Included</span>
+│                  </div>
+│                </div>
+│                <div className="flex justify-between items-end pt-4 border-t border-[#1a1a1a]">
+│                  <span className="text-[10px] tracking-widest uppercase text-[#6b6355]">Total</span>
+│                  <span className="font-serif text-2xl text-[#c9a96e]">${total.toLocaleString()}</span>
+│                </div>
+│                <div className="mt-6 flex items-start gap-2">
+│                  <Shield size={14} className="text-[#c9a96e] mt-0.5 flex-shrink-0" />
+│                  <p className="text-[#4a4540] text-[10px] leading-relaxed">
+│                    All works are authenticated, insured for full value during transit, and accompanied by signed provenance certificates.
+│                  </p>
+│                </div>
+│              </div>
+│            </div>
+│          </div>
+│        </div>
+│      </div>
+│    );
+│  }
+└────────────────────────────────────────────────────────────────────
+
+┌─ gallery\page.tsx ────────────────────────────────────────────────
+│  "use client";
+│  import { useState } from "react";
+│  import { artworks, categories } from "@/lib/artworks";
+│  import { ArtworkCard } from "@/components/artwork/ArtworkCard";
+│  import { useSearchParams } from "next/navigation";
+│  import { Suspense } from "react";
+│  
+│  function GalleryContent() {
+│    const searchParams = useSearchParams();
+│    const defaultCategory = searchParams.get("category") ?? "all";
+│    const [activeCategory, setActiveCategory] = useState(defaultCategory);
+│    const [sortBy, setSortBy] = useState<"default" | "price-asc" | "price-desc">("default");
+│  
+│    let filtered = activeCategory === "all" 
+│      ? artworks 
+│      : artworks.filter(a => a.category === activeCategory);
+│  
+│    if (sortBy === "price-asc") filtered = [...filtered].sort((a, b) => a.basePrice - b.basePrice);
+│    if (sortBy === "price-desc") filtered = [...filtered].sort((a, b) => b.basePrice - a.basePrice);
+│  
+│    return (
+│      <div className="min-h-screen pt-32 pb-24">
+│        <div className="max-w-7xl mx-auto px-6 lg:px-8">
+│          {/* Header */}
+│          <div className="mb-16">
+│            <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-4">The Collection</p>
+│            <h1 className="font-serif text-6xl text-[#e8e0d4] mb-4">Gallery</h1>
+│            <p className="text-[#6b6355] font-light max-w-xl">
+│              {filtered.length} works · Prices update in real time based on collector demand
+│            </p>
+│          </div>
+│  
+│          {/* Filters */}
+│          <div className="flex flex-col md:flex-row gap-6 mb-12 pb-8 border-b border-[#1a1a1a]">
+│            {/* Category tabs */}
+│            <div className="flex flex-wrap gap-2 flex-1">
+│              {categories.map(cat => (
+│                <button
+│                  key={cat.id}
+│                  onClick={() => setActiveCategory(cat.id)}
+│                  className={`text-[10px] tracking-[0.15em] uppercase px-4 py-2 border transition-all duration-200 ${
+│                    activeCategory === cat.id
+│                      ? "border-[#c9a96e] text-[#c9a96e] bg-[#c9a96e]/5"
+│                      : "border-[#1e1e1e] text-[#6b6355] hover:border-[#3a3530] hover:text-[#8a7a6a]"
+│                  }`}
+│                >
+│                  {cat.label}
+│                </button>
+│              ))}
+│            </div>
+│            {/* Sort */}
+│            <div className="flex items-center gap-3">
+│              <span className="text-[#6b6355] text-[10px] tracking-widest uppercase">Sort:</span>
+│              {[
+│                { value: "default", label: "Featured" },
+│                { value: "price-asc", label: "Price ↑" },
+│                { value: "price-desc", label: "Price ↓" },
+│              ].map(opt => (
+│                <button
+│                  key={opt.value}
+│                  onClick={() => setSortBy(opt.value as typeof sortBy)}
+│                  className={`text-[10px] tracking-widest uppercase px-3 py-1.5 transition-colors ${
+│                    sortBy === opt.value ? "text-[#c9a96e]" : "text-[#6b6355] hover:text-[#8a7a6a]"
+│                  }`}
+│                >
+│                  {opt.label}
+│                </button>
+│              ))}
+│            </div>
+│          </div>
+│  
+│          {/* Grid */}
+│          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 lg:gap-8">
+│            {filtered.map((aw, i) => (
+│              <ArtworkCard key={aw.id} artwork={aw} index={i} />
+│            ))}
+│          </div>
+│  
+│          {filtered.length === 0 && (
+│            <div className="text-center py-24">
+│              <p className="font-serif text-2xl text-[#3a3530]">No works in this category</p>
+│            </div>
+│          )}
+│        </div>
+│      </div>
+│    );
+│  }
+│  
+│  export default function GalleryPage() {
+│    return (
+│      <Suspense fallback={<div className="min-h-screen pt-32 flex items-center justify-center"><div className="text-[#c9a96e] font-serif text-2xl">Loading Collection...</div></div>}>
+│        <GalleryContent />
+│      </Suspense>
+│    );
+│  }
+└────────────────────────────────────────────────────────────────────
+
+┌─ how-pricing-works\page.tsx ──────────────────────────────────────
+│  "use client";
+│  import { useState, useEffect, useRef } from "react";
+│  import Link from "next/link";
+│  import { computePricing, BehavioralMetrics, PricingResult } from "@/lib/pricing";
+│  import { TrendingUp, TrendingDown, Eye, Heart, ShoppingBag, DollarSign, Clock, RefreshCw, Package, Calendar } from "lucide-react";
+│  
+│  const BASE_PRICE = 48000;
+│  
+│  const defaultMetrics: BehavioralMetrics = {
+│    views: 120,
+│    wishlistAdds: 8,
+│    cartAdds: 3,
+│    purchases: 1,
+│    avgTimeOnPage: 65,
+│    repeatViews: 15,
+│    availableUnits: 1,
+│    totalUnits: 1,
+│    daysSinceRelease: 45,
+│  };
+│  
+│  const signals = [
+│    {
+│      key: "views" as const,
+│      icon: Eye,
+│      label: "View Volume",
+│      feature: "views_norm",
+│      weight: "12%",
+│      desc: "Every collector who views an artwork signals market attention. High view counts indicate broad interest and drive baseline demand scores upward.",
+│      min: 0, max: 3000, step: 10,
+│      unit: "views",
+│      color: "#8a9a6e",
+│    },
+│    {
+│      key: "wishlistAdds" as const,
+│      icon: Heart,
+│      label: "Wishlist Rate",
+│      feature: "wishlist_rate",
+│      weight: "18%",
+│      desc: "Saving an artwork represents latent demand — collectors who haven't committed but are deeply interested. High wishlist ratios predict future purchase activity.",
+│      min: 0, max: 200, step: 1,
+│      unit: "saves",
+│      color: "#c9a96e",
+│    },
+│    {
+│      key: "cartAdds" as const,
+│      icon: ShoppingBag,
+│      label: "Cart Conversion",
+│      feature: "cart_rate",
+│      weight: "20%",
+│      desc: "Adding to cart is serious intent. This signal carries heavy weight because it represents a collector moving from interest to active consideration of acquisition.",
+│      min: 0, max: 100, step: 1,
+│      unit: "cart adds",
+│      color: "#c9a96e",
+│    },
+│    {
+│      key: "purchases" as const,
+│      icon: DollarSign,
+│      label: "Purchase Rate",
+│      feature: "purchase_rate",
+│      weight: "25%",
+│      desc: "The strongest single signal. Each acquisition validates the artwork's market value, reduces available supply, and creates upward price pressure through both demand and scarcity.",
+│      min: 0, max: 50, step: 1,
+│      unit: "sales",
+│      color: "#e8c97a",
+│    },
+│    {
+│      key: "avgTimeOnPage" as const,
+│      icon: Clock,
+│      label: "Engagement Depth",
+│      feature: "avg_time_norm",
+│      weight: "10%",
+│      desc: "Time spent with an artwork reveals the depth of collector engagement. Extended viewing sessions — often over 3 minutes — indicate serious contemplation rather than casual browsing.",
+│      min: 5, max: 600, step: 5,
+│      unit: "seconds avg",
+│      color: "#7a9a8a",
+│    },
+│    {
+│      key: "repeatViews" as const,
+│      icon: RefreshCw,
+│      label: "Return Viewership",
+│      feature: "repeat_views_ratio",
+│      weight: "8%",
+│      desc: "Collectors who return to view the same work multiple times are engaged in a decision process. Repeat viewership is a strong predictor of eventual acquisition.",
+│      min: 0, max: 150, step: 1,
+│      unit: "return visits",
+│      color: "#9a7a8e",
+│    },
+│    {
+│      key: "availableUnits" as const,
+│      icon: Package,
+│      label: "Scarcity Index",
+│      feature: "available_units_ratio",
+│      weight: "7%",
+│      desc: "Low remaining availability creates urgency and scarcity premium. When fewer than 25% of units remain, the pricing engine applies a significant scarcity multiplier.",
+│      min: 0, max: defaultMetrics.totalUnits, step: 1,
+│      unit: "units left",
+│      color: "#c0392b",
+│    },
+│    {
+│      key: "daysSinceRelease" as const,
+│      icon: Calendar,
+│      label: "Freshness",
+│      feature: "days_since_release_norm",
+│      weight: "modifier",
+│      desc: "New listings carry a freshness premium. Works listed within 30 days receive a 1.1× freshness boost. This rewards momentum and creates urgency around new acquisitions.",
+│      min: 1, max: 365, step: 1,
+│      unit: "days since listing",
+│      color: "#6b7a9e",
+│    },
+│  ];
+│  
+│  function PriceGauge({ multiplier }: { multiplier: number }) {
+│    const pct = Math.min(100, Math.max(0, ((multiplier - 0.85) / (2.8 - 0.85)) * 100));
+│    const color = multiplier > 2 ? "#ef4444" : multiplier > 1.5 ? "#c9a96e" : multiplier > 1.1 ? "#6b9a6e" : "#6b6355";
+│  
+│    return (
+│      <div className="relative">
+│        <div className="flex justify-between text-[9px] tracking-widest uppercase text-[#4a4540] mb-2">
+│          <span>0.85×</span>
+│          <span>Price Multiplier</span>
+│          <span>2.80×</span>
+│        </div>
+│        <div className="h-3 bg-[#1a1a1a] rounded-full overflow-hidden relative">
+│          <div
+│            className="h-full rounded-full transition-all duration-700 ease-out"
+│            style={{
+│              width: `${pct}%`,
+│              background: `linear-gradient(90deg, #6b6355, ${color})`,
+│            }}
+│          />
+│        </div>
+│        <div
+│          className="absolute top-5 -translate-x-1/2 transition-all duration-700"
+│          style={{ left: `${Math.max(5, Math.min(95, pct))}%` }}
+│        >
+│          <div className="w-px h-4 bg-[#c9a96e] mx-auto" />
+│          <div className="bg-[#c9a96e] text-[#0a0a0a] text-[10px] font-bold px-2 py-0.5 rounded-sm whitespace-nowrap -translate-x-1/2 mt-0.5">
+│            {multiplier.toFixed(2)}×
+│          </div>
+│        </div>
+│      </div>
+│    );
+│  }
+│  
+│  export default function HowPricingWorksPage() {
+│    const [metrics, setMetrics] = useState<BehavioralMetrics>(defaultMetrics);
+│    const [result, setResult] = useState<PricingResult>(computePricing(BASE_PRICE, defaultMetrics));
+│    const [prevPrice, setPrevPrice] = useState(result.currentPrice);
+│    const [priceDir, setPriceDir] = useState<"up" | "down" | "none">("none");
+│    const prevRef = useRef(result.currentPrice);
+│  
+│    useEffect(() => {
+│      const newResult = computePricing(BASE_PRICE, metrics);
+│      const oldPrice = prevRef.current;
+│      if (Math.abs(newResult.currentPrice - oldPrice) > 10) {
+│        setPriceDir(newResult.currentPrice > oldPrice ? "up" : "down");
+│        setTimeout(() => setPriceDir("none"), 800);
+│      }
+│      setPrevPrice(oldPrice);
+│      prevRef.current = newResult.currentPrice;
+│      setResult(newResult);
+│    }, [metrics]);
+│  
+│    const setMetric = (key: keyof BehavioralMetrics, val: number) => {
+│      setMetrics(m => ({ ...m, [key]: val }));
+│    };
+│  
+│    const reset = () => {
+│      setMetrics(defaultMetrics);
+│    };
+│  
+│    return (
+│      <div className="min-h-screen pt-24 pb-32">
+│        {/* Hero */}
+│        <section className="relative py-24 px-6 lg:px-8 text-center overflow-hidden">
+│          <div className="absolute inset-0 bg-gradient-to-b from-[#0f0c06] to-[#0a0a0a]" />
+│          <div className="relative z-10 max-w-3xl mx-auto">
+│            <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-6 animate-fade-up">Intelligence</p>
+│            <h1 className="font-serif text-6xl lg:text-7xl text-[#e8e0d4] leading-tight mb-6 animate-fade-up stagger-1">
+│              How ARTYX<br />
+│              <span className="text-gold-gradient italic">Prices Art</span>
+│            </h1>
+│            <p className="text-[#8a7a6a] text-lg font-light leading-relaxed animate-fade-up stagger-2">
+│              Every price on ARTYX is a living number — calculated in real time from eight 
+│              behavioral signals. No auctions, no arbitrary markups. Just pure market intelligence.
+│            </p>
+│          </div>
+│        </section>
+│  
+│        {/* Interactive Simulator */}
+│        <section className="max-w-7xl mx-auto px-6 lg:px-8 mb-32">
+│          <div className="text-center mb-12">
+│            <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-4">Interactive</p>
+│            <h2 className="font-serif text-4xl text-[#e8e0d4] mb-3">Live Price Simulator</h2>
+│            <p className="text-[#6b6355] font-light">Move the sliders and watch the price respond in real time</p>
+│          </div>
+│  
+│          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+│            {/* Sliders */}
+│            <div className="lg:col-span-7 space-y-5">
+│              {signals.map(sig => {
+│                const val = metrics[sig.key] as number;
+│                const pct = ((val - sig.min) / (sig.max - sig.min)) * 100;
+│                const Icon = sig.icon;
+│                const featureVal = (result.features as any)[sig.feature];
+│                const featurePct = sig.key === "availableUnits"
+│                  ? Math.round((1 - (result.features as any).available_units_ratio) * 100)
+│                  : sig.key === "daysSinceRelease"
+│                    ? Math.round((1 - (result.features as any).days_since_release_norm) * 100)
+│                    : Math.round((featureVal ?? 0) * 100);
+│  
+│                return (
+│                  <div key={sig.key} className="bg-[#0e0e0e] border border-[#1a1a1a] rounded-sm p-5 hover:border-[#2a2a2a] transition-colors">
+│                    <div className="flex items-center justify-between mb-3">
+│                      <div className="flex items-center gap-3">
+│                        <div className="w-8 h-8 rounded-sm flex items-center justify-center" style={{ background: `${sig.color}15`, border: `1px solid ${sig.color}30` }}>
+│                          <Icon size={14} style={{ color: sig.color }} strokeWidth={1.5} />
+│                        </div>
+│                        <div>
+│                          <span className="text-[#e8e0d4] text-sm font-medium">{sig.label}</span>
+│                          <span className="ml-2 text-[9px] tracking-widest uppercase px-1.5 py-0.5 rounded-sm bg-[#1a1a1a] text-[#6b6355]">
+│                            Weight: {sig.weight}
+│                          </span>
+│                        </div>
+│                      </div>
+│                      <div className="text-right">
+│                        <span className="font-serif text-lg" style={{ color: sig.color }}>{val.toLocaleString()}</span>
+│                        <span className="text-[#4a4540] text-xs ml-1">{sig.unit}</span>
+│                      </div>
+│                    </div>
+│  
+│                    {/* Slider */}
+│                    <div className="relative mb-2">
+│                      <input
+│                        type="range"
+│                        min={sig.min}
+│                        max={sig.max}
+│                        step={sig.step}
+│                        value={val}
+│                        onChange={e => setMetric(sig.key, Number(e.target.value))}
+│                        className="w-full h-1.5 rounded-full appearance-none cursor-pointer"
+│                        style={{
+│                          background: `linear-gradient(90deg, ${sig.color} ${pct}%, #1a1a1a ${pct}%)`,
+│                        }}
+│                      />
+│                    </div>
+│  
+│                    {/* Feature impact */}
+│                    <div className="flex items-center justify-between mt-2">
+│                      <span className="text-[9px] tracking-widest uppercase text-[#4a4540]">Signal strength</span>
+│                      <div className="flex items-center gap-2">
+│                        <div className="w-24 h-0.5 bg-[#1a1a1a] rounded-full overflow-hidden">
+│                          <div
+│                            className="h-full rounded-full transition-all duration-500"
+│                            style={{ width: `${featurePct}%`, background: sig.color }}
+│                          />
+│                        </div>
+│                        <span className="text-[10px]" style={{ color: sig.color }}>{featurePct}%</span>
+│                      </div>
+│                    </div>
+│                  </div>
+│                );
+│              })}
+│  
+│              <button
+│                onClick={reset}
+│                className="text-[#6b6355] hover:text-[#c9a96e] text-xs tracking-widest uppercase transition-colors flex items-center gap-2"
+│              >
+│                <RefreshCw size={12} />
+│                Reset to defaults
+│              </button>
+│            </div>
+│  
+│            {/* Price display */}
+│            <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-5 self-start">
+│              {/* Main price card */}
+│              <div className="bg-[#0e0e0e] border border-[#1e1e1e] rounded-sm p-8 text-center">
+│                <p className="text-[9px] tracking-[0.3em] uppercase text-[#6b6355] mb-2">Live Calculated Price</p>
+│                <div className={`font-serif text-5xl mb-2 transition-all duration-300 ${
+│                  priceDir === "up" ? "text-[#4ade80]" :
+│                  priceDir === "down" ? "text-[#ef4444]" : "text-[#c9a96e]"
+│                }`}>
+│                  ${result.currentPrice.toLocaleString()}
+│                </div>
+│                <div className="flex items-center justify-center gap-3 mt-2">
+│                  <span className="text-[#4a4540] text-xs line-through">${BASE_PRICE.toLocaleString()} base</span>
+│                  {result.percentageChange !== 0 && (
+│                    <span className={`flex items-center gap-1 text-sm font-bold ${result.percentageChange > 0 ? "text-[#4ade80]" : "text-[#ef4444]"}`}>
+│                      {result.percentageChange > 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+│                      {result.percentageChange > 0 ? "+" : ""}{result.percentageChange}%
+│                    </span>
+│                  )}
+│                </div>
+│  
+│                {/* Gauge */}
+│                <div className="mt-8">
+│                  <PriceGauge multiplier={result.multiplier} />
+│                </div>
+│              </div>
+│  
+│              {/* Demand level */}
+│              <div className={`rounded-sm p-4 border text-center ${
+│                result.demandLevel === "extreme" ? "bg-[#c0392b]/10 border-[#c0392b]/30" :
+│                result.demandLevel === "high" ? "bg-[#c9a96e]/10 border-[#c9a96e]/30" :
+│                result.demandLevel === "moderate" ? "bg-[#6b9a6e]/10 border-[#6b9a6e]/30" :
+│                "bg-[#1a1a1a] border-[#2a2a2a]"
+│              }`}>
+│                <p className="text-[9px] tracking-[0.3em] uppercase text-[#6b6355] mb-1">Demand Level</p>
+│                <p className={`font-serif text-2xl font-medium ${
+│                  result.demandLevel === "extreme" ? "text-[#ef4444]" :
+│                  result.demandLevel === "high" ? "text-[#c9a96e]" :
+│                  result.demandLevel === "moderate" ? "text-[#6b9a6e]" : "text-[#4a4540]"
+│                }`}>
+│                  {result.demandLevel.charAt(0).toUpperCase() + result.demandLevel.slice(1)}
+│                </p>
+│              </div>
+│  
+│              {/* Badge */}
+│              {result.badge && (
+│                <div className={`rounded-sm p-4 text-center text-white text-sm tracking-widest uppercase font-bold ${
+│                  result.badge === "hot" ? "badge-hot" :
+│                  result.badge === "bestseller" ? "badge-bestseller" :
+│                  result.badge === "rising" ? "badge-rising" : "badge-exclusive"
+│                }`}>
+│                  {result.badge === "hot" ? "🔥 Hot" :
+│                   result.badge === "bestseller" ? "★ Bestseller" :
+│                   result.badge === "rising" ? "↑ Rising" : "◆ Exclusive"}
+│                </div>
+│              )}
+│  
+│              {/* Feature breakdown */}
+│              <div className="bg-[#0e0e0e] border border-[#1a1a1a] rounded-sm p-5 space-y-3">
+│                <p className="text-[9px] tracking-[0.3em] uppercase text-[#6b6355] mb-3">Signal Breakdown</p>
+│                {[
+│                  { label: "Views", val: result.features.views_norm },
+│                  { label: "Wishlist Rate", val: result.features.wishlist_rate },
+│                  { label: "Cart Rate", val: result.features.cart_rate },
+│                  { label: "Purchase Rate", val: result.features.purchase_rate },
+│                  { label: "Engagement", val: result.features.avg_time_norm },
+│                  { label: "Return Views", val: result.features.repeat_views_ratio },
+│                  { label: "Scarcity", val: 1 - result.features.available_units_ratio },
+│                  { label: "Freshness", val: 1 - result.features.days_since_release_norm },
+│                ].map(f => (
+│                  <div key={f.label}>
+│                    <div className="flex justify-between text-[10px] mb-1">
+│                      <span className="text-[#8a7a6a]">{f.label}</span>
+│                      <span className="text-[#c9a96e]">{Math.round(f.val * 100)}%</span>
+│                    </div>
+│                    <div className="h-0.5 bg-[#1a1a1a] rounded-full overflow-hidden">
+│                      <div
+│                        className="h-full bg-gradient-to-r from-[#c9a96e]/50 to-[#c9a96e] rounded-full transition-all duration-500"
+│                        style={{ width: `${Math.round(f.val * 100)}%` }}
+│                      />
+│                    </div>
+│                  </div>
+│                ))}
+│              </div>
+│            </div>
+│          </div>
+│        </section>
+│  
+│        {/* Explanation sections */}
+│        <section className="max-w-5xl mx-auto px-6 lg:px-8 space-y-24">
+│          {/* Formula */}
+│          <div className="text-center">
+│            <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-4">The Formula</p>
+│            <h2 className="font-serif text-4xl text-[#e8e0d4] mb-8">How It's Calculated</h2>
+│            <div className="bg-[#0d0d0d] border border-[#1a1a1a] rounded-sm p-8 text-left space-y-4 font-mono text-sm">
+│              <div className="text-[#6b6355]">{/* Pricing Engine */}</div>
+│              <div>
+│                <span className="text-[#8a9a6e]">demand_score</span>
+│                <span className="text-[#6b6355]"> = </span>
+│                <span className="text-[#c9a96e]">views</span><span className="text-[#4a4540]">×0.12</span>
+│                <span className="text-[#4a4540]"> + </span>
+│                <span className="text-[#c9a96e]">wishlist_rate</span><span className="text-[#4a4540]">×0.18</span>
+│                <span className="text-[#4a4540]"> + </span>
+│                <span className="text-[#c9a96e]">cart_rate</span><span className="text-[#4a4540]">×0.20</span>
+│                <span className="text-[#4a4540]"> + <br className="hidden md:block" />
+│                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span>
+│                <span className="text-[#c9a96e]">purchase_rate</span><span className="text-[#4a4540]">×0.25</span>
+│                <span className="text-[#4a4540]"> + </span>
+│                <span className="text-[#c9a96e]">avg_time</span><span className="text-[#4a4540]">×0.10</span>
+│                <span className="text-[#4a4540]"> + </span>
+│                <span className="text-[#c9a96e]">repeat_views</span><span className="text-[#4a4540]">×0.08</span>
+│                <span className="text-[#4a4540]"> + </span>
+│                <span className="text-[#c9a96e]">scarcity</span><span className="text-[#4a4540]">×0.07</span>
+│              </div>
+│              <div className="pt-2 border-t border-[#1a1a1a]">
+│                <span className="text-[#8a9a6e]">multiplier</span>
+│                <span className="text-[#6b6355]"> = </span>
+│                <span className="text-[#e8e0d4]">clamp(</span>
+│                <span className="text-[#8a7a6a]">1.0 + demand_score × 2.8 × scarcity_mod × freshness_mod</span>
+│                <span className="text-[#e8e0d4]">, </span>
+│                <span className="text-[#6b9a6e]">0.85</span>
+│                <span className="text-[#e8e0d4]">, </span>
+│                <span className="text-[#c0392b]">2.80</span>
+│                <span className="text-[#e8e0d4]">)</span>
+│              </div>
+│              <div>
+│                <span className="text-[#8a9a6e]">final_price</span>
+│                <span className="text-[#6b6355]"> = </span>
+│                <span className="text-[#e8e0d4]">base_price × multiplier</span>
+│              </div>
+│            </div>
+│          </div>
+│  
+│          {/* Signal deep-dives */}
+│          <div>
+│            <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-4 text-center">The Signals</p>
+│            <h2 className="font-serif text-4xl text-[#e8e0d4] mb-12 text-center">What Moves the Price</h2>
+│            <div className="space-y-6">
+│              {signals.map((sig, i) => {
+│                const Icon = sig.icon;
+│                return (
+│                  <div key={sig.key} className={`grid grid-cols-12 gap-6 items-start p-6 border border-[#1a1a1a] rounded-sm hover:border-[#2a2a2a] transition-colors animate-fade-up stagger-${(i % 6) + 1}`}>
+│                    <div className="col-span-1 flex justify-center pt-1">
+│                      <div className="w-10 h-10 rounded-sm flex items-center justify-center flex-shrink-0" style={{ background: `${sig.color}15`, border: `1px solid ${sig.color}30` }}>
+│                        <Icon size={16} style={{ color: sig.color }} strokeWidth={1.5} />
+│                      </div>
+│                    </div>
+│                    <div className="col-span-11">
+│                      <div className="flex items-center gap-3 mb-2">
+│                        <h3 className="font-serif text-lg text-[#e8e0d4]">{sig.label}</h3>
+│                        <span className="text-[9px] tracking-widest uppercase px-2 py-0.5 rounded-sm bg-[#1a1a1a] text-[#6b6355]">
+│                          {sig.weight} weight
+│                        </span>
+│                        <code className="text-[10px] text-[#6b6355] font-mono">{sig.feature}</code>
+│                      </div>
+│                      <p className="text-[#8a7a6a] font-light leading-relaxed text-sm">{sig.desc}</p>
+│                    </div>
+│                  </div>
+│                );
+│              })}
+│            </div>
+│          </div>
+│  
+│          {/* Badge system */}
+│          <div>
+│            <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-4 text-center">Recognition</p>
+│            <h2 className="font-serif text-4xl text-[#e8e0d4] mb-12 text-center">Badge System</h2>
+│            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+│              {[
+│                {
+│                  badge: "BESTSELLER", cls: "badge-bestseller",
+│                  label: "★ Bestseller",
+│                  desc: "Awarded when purchase_rate exceeds 8% with 500+ total views. The work is actively selling and validating its market value through acquisitions.",
+│                  condition: "purchase_rate > 8% AND views > 500",
+│                },
+│                {
+│                  badge: "HOT", cls: "badge-hot",
+│                  label: "🔥 Hot",
+│                  desc: "Triggered by very high cart or wishlist activity, indicating intense collector attention even before formal acquisition. Expect rapid price increases.",
+│                  condition: "cart_rate > 12% OR wishlist_rate > 20%",
+│                },
+│                {
+│                  badge: "RISING", cls: "badge-rising",
+│                  label: "↑ Rising",
+│                  desc: "Signals growing momentum: high view volume combined with significant return viewership suggests collectors are in an active deliberation phase.",
+│                  condition: "views_norm > 60% AND repeat_views_ratio > 30%",
+│                },
+│                {
+│                  badge: "EXCLUSIVE", cls: "badge-exclusive",
+│                  label: "◆ Exclusive",
+│                  desc: "Applied to unique editions or works with less than 25% of units remaining. Scarcity is itself a price driver — what cannot be replicated appreciates.",
+│                  condition: "available_units < 25% OR edition = Unique",
+│                },
+│              ].map(({ badge, cls, label, desc, condition }) => (
+│                <div key={badge} className="bg-[#0e0e0e] border border-[#1a1a1a] rounded-sm p-6 space-y-4">
+│                  <div className={`inline-block text-[10px] font-bold tracking-[0.15em] px-3 py-1.5 rounded-sm text-white ${cls}`}>
+│                    {label}
+│                  </div>
+│                  <p className="text-[#8a7a6a] font-light leading-relaxed text-sm">{desc}</p>
+│                  <div className="border-t border-[#1a1a1a] pt-3">
+│                    <p className="text-[9px] tracking-widest uppercase text-[#4a4540] mb-1">Trigger condition</p>
+│                    <code className="text-[11px] text-[#6b6355] font-mono">{condition}</code>
+│                  </div>
+│                </div>
+│              ))}
+│            </div>
+│          </div>
+│  
+│          {/* Multiplier range */}
+│          <div className="bg-[#0d0d0d] border border-[#1a1a1a] rounded-sm p-10 text-center">
+│            <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-4">Boundaries</p>
+│            <h2 className="font-serif text-4xl text-[#e8e0d4] mb-8">Price Range</h2>
+│            <div className="flex items-center justify-center gap-8">
+│              <div className="text-center">
+│                <p className="font-serif text-4xl text-[#6b6355]">0.85×</p>
+│                <p className="text-[#4a4540] text-xs tracking-widest uppercase mt-2">Floor</p>
+│                <p className="text-[#3a3530] text-xs mt-1">No work drops below 85% of base</p>
+│              </div>
+│              <div className="flex-1 h-px bg-gradient-to-r from-[#6b6355] via-[#c9a96e] to-[#ef4444]" />
+│              <div className="text-center">
+│                <p className="font-serif text-4xl text-[#c0392b]">2.80×</p>
+│                <p className="text-[#4a4540] text-xs tracking-widest uppercase mt-2">Ceiling</p>
+│                <p className="text-[#3a3530] text-xs mt-1">Maximum 2.8× the base price</p>
+│              </div>
+│            </div>
+│            <p className="text-[#4a4540] text-sm mt-8 max-w-lg mx-auto font-light">
+│              These guardrails protect both collectors and artists. A work can never be priced into inaccessibility, 
+│              and it can never be undersold below market floor.
+│            </p>
+│          </div>
+│  
+│          {/* CTA */}
+│          <div className="text-center space-y-6">
+│            <h2 className="font-serif text-4xl text-[#e8e0d4]">See It in Action</h2>
+│            <p className="text-[#6b6355] font-light">Every artwork in our gallery has live pricing. The moment you view it, the market responds.</p>
+│            <Link href="/gallery" className="btn-gold inline-block text-[#0a0a0a] font-semibold py-5 px-12 text-xs tracking-[0.3em] uppercase">
+│              Enter the Gallery
+│            </Link>
+│          </div>
+│        </section>
+│      </div>
+│    );
+│  }
+└────────────────────────────────────────────────────────────────────
+
+┌─ profile\page.tsx ────────────────────────────────────────────────
+│  "use client";
+│  import { useSession } from "next-auth/react";
+│  import { useStore } from "@/lib/store";
+│  import { artworks } from "@/lib/artworks";
+│  import Link from "next/link";
+│  import { redirect } from "next/navigation";
+│  
+│  export default function ProfilePage() {
+│    const { data: session, status } = useSession();
+│    const wishlist = useStore(s => s.wishlist);
+│    const cart = useStore(s => s.cart);
+│    const artworkStates = useStore(s => s.artworkStates);
+│  
+│    if (status === "loading") {
+│      return (
+│        <div className="min-h-screen pt-32 flex items-center justify-center">
+│          <div className="text-[#c9a96e] font-serif text-2xl">Loading...</div>
+│        </div>
+│      );
+│    }
+│  
+│    const wishlistedArtworks = artworks.filter(a => wishlist.includes(a.id));
+│  
+│    return (
+│      <div className="min-h-screen pt-32 pb-24">
+│        <div className="max-w-5xl mx-auto px-6 lg:px-8">
+│          {/* Header */}
+│          <div className="flex items-start justify-between mb-16">
+│            <div>
+│              <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-4">Private Account</p>
+│              <h1 className="font-serif text-5xl text-[#e8e0d4] mb-2">
+│                {session?.user?.name ?? "Anonymous Collector"}
+│              </h1>
+│              <p className="text-[#6b6355] text-sm">{session?.user?.email ?? "Guest"}</p>
+│            </div>
+│            <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[#c9a96e]/30">
+│              {session?.user?.image ? (
+│                <img src={session.user.image} alt="Profile" className="w-full h-full object-cover" />
+│              ) : (
+│                <div className="w-full h-full bg-[#1a1a1a] flex items-center justify-center text-[#c9a96e] font-serif text-2xl">
+│                  {(session?.user?.name ?? "A")[0]}
+│                </div>
+│              )}
+│            </div>
+│          </div>
+│  
+│          {/* Stats */}
+│          <div className="grid grid-cols-3 gap-4 mb-16">
+│            {[
+│              { label: "Saved Works", value: wishlist.length },
+│              { label: "In Collection", value: cart.length },
+│              { label: "Works Viewed", value: Object.keys(artworkStates).length },
+│            ].map(({ label, value }) => (
+│              <div key={label} className="bg-[#0e0e0e] border border-[#1e1e1e] rounded-sm p-6 text-center">
+│                <p className="font-serif text-4xl text-[#c9a96e] mb-2">{value}</p>
+│                <p className="text-[9px] tracking-[0.2em] uppercase text-[#6b6355]">{label}</p>
+│              </div>
+│            ))}
+│          </div>
+│  
+│          {/* Wishlist */}
+│          <div>
+│            <div className="divider-gold mb-10" />
+│            <h2 className="font-serif text-3xl text-[#e8e0d4] mb-8">Saved Works</h2>
+│            {wishlistedArtworks.length === 0 ? (
+│              <div className="text-center py-16">
+│                <p className="font-serif text-xl text-[#3a3530] mb-4">No saved works yet</p>
+│                <Link href="/gallery" className="text-[#c9a96e] text-xs tracking-widest uppercase hover:text-[#e8c97a] transition-colors">
+│                  Browse Gallery
+│                </Link>
+│              </div>
+│            ) : (
+│              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+│                {wishlistedArtworks.map((aw, i) => {
+│                  const state = artworkStates[aw.id];
+│                  const price = state?.pricing?.currentPrice ?? aw.basePrice;
+│                  return (
+│                    <Link key={aw.id} href={`/artwork/${aw.id}`} className="group">
+│                      <div className="aspect-[3/4] img-reveal bg-[#111111] rounded-sm overflow-hidden mb-3">
+│                        <img src={aw.image} alt={aw.title} className="w-full h-full object-cover" />
+│                      </div>
+│                      <h3 className="font-serif text-sm text-[#e8e0d4] group-hover:text-[#c9a96e] transition-colors">{aw.title}</h3>
+│                      <p className="text-[#6b6355] text-xs mt-0.5">{aw.artist}</p>
+│                      <p className="text-[#c9a96e] font-serif text-sm mt-1">${price.toLocaleString()}</p>
+│                    </Link>
+│                  );
+│                })}
+│              </div>
+│            )}
+│          </div>
+│        </div>
+│      </div>
+│    );
+│  }
+└────────────────────────────────────────────────────────────────────
+
+┌─ globals.css ─────────────────────────────────────────────────────
+│  @import "tailwindcss";
+│  
+│  :root {
+│    --gold: #c9a96e;
+│    --gold-light: #e8c97a;
+│    --cream: #e8e0d4;
+│    --dark: #0a0a0a;
+│  }
+│  
+│  body {
+│    font-family: 'Montserrat', sans-serif;
+│    background: #0a0a0a;
+│    color: #e8e0d4;
+│  }
+│  
+│  .font-serif { font-family: 'Cormorant Garamond', serif; }
+│  .font-display { font-family: 'Playfair Display', serif; }
+│  
+│  ::-webkit-scrollbar { width: 4px; }
+│  ::-webkit-scrollbar-track { background: #0a0a0a; }
+│  ::-webkit-scrollbar-thumb { background: #3a3530; border-radius: 2px; }
+│  ::-webkit-scrollbar-thumb:hover { background: #c9a96e; }
+│  
+│  @keyframes goldShimmer {
+│    0% { background-position: -200% center; }
+│    100% { background-position: 200% center; }
+│  }
+│  @keyframes priceUp {
+│    0% { transform: translateY(0); opacity: 1; }
+│    50% { transform: translateY(-6px); opacity: 0.8; }
+│    100% { transform: translateY(0); opacity: 1; }
+│  }
+│  @keyframes pulseGold {
+│    0%, 100% { box-shadow: 0 0 0 0 rgba(201,169,110,0.4); }
+│    50% { box-shadow: 0 0 0 12px rgba(201,169,110,0); }
+│  }
+│  @keyframes fadeSlideUp {
+│    from { opacity: 0; transform: translateY(24px); }
+│    to { opacity: 1; transform: translateY(0); }
+│  }
+│  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+│  @keyframes slideInRight {
+│    from { transform: translateX(100%); opacity: 0; }
+│    to { transform: translateX(0); opacity: 1; }
+│  }
+│  
+│  .animate-fade-up { animation: fadeSlideUp 0.7s ease-out both; }
+│  .animate-fade-in { animation: fadeIn 0.5s ease-out both; }
+│  .animate-slide-right { animation: slideInRight 0.4s ease-out both; }
+│  .price-change { animation: priceUp 0.6s ease-out; }
+│  .pulse-gold { animation: pulseGold 2s ease-in-out infinite; }
+│  
+│  .text-gold-gradient {
+│    background: linear-gradient(135deg, #c9a96e 0%, #e8c97a 50%, #c9a96e 100%);
+│    background-size: 200% auto;
+│    -webkit-background-clip: text;
+│    -webkit-text-fill-color: transparent;
+│    background-clip: text;
+│    animation: goldShimmer 4s linear infinite;
+│  }
+│  
+│  .art-card { transition: transform 0.5s cubic-bezier(0.25,0.46,0.45,0.94); }
+│  .art-card:hover { transform: translateY(-4px); }
+│  
+│  .btn-gold {
+│    background: linear-gradient(135deg, #c9a96e, #a07840, #c9a96e);
+│    background-size: 200% 100%;
+│    transition: all 0.4s ease;
+│    letter-spacing: 0.15em;
+│  }
+│  .btn-gold:hover { background-position: right center; box-shadow: 0 0 30px rgba(201,169,110,0.3); }
+│  
+│  .divider-gold { height: 1px; background: linear-gradient(90deg, transparent, #c9a96e, transparent); }
+│  
+│  .img-reveal { overflow: hidden; }
+│  .img-reveal img { transition: transform 0.8s cubic-bezier(0.25,0.46,0.45,0.94); }
+│  .img-reveal:hover img { transform: scale(1.05); }
+│  
+│  .badge-hot { background: linear-gradient(135deg,#c0392b,#8b0000); }
+│  .badge-bestseller { background: linear-gradient(135deg,#c9a96e,#9a7a4a); }
+│  .badge-rising { background: linear-gradient(135deg,#1a5f5f,#0d4040); }
+│  .badge-exclusive { background: linear-gradient(135deg,#4a1a5f,#2a0a3f); }
+│  
+│  .stagger-1 { animation-delay: 0.1s; }
+│  .stagger-2 { animation-delay: 0.2s; }
+│  .stagger-3 { animation-delay: 0.3s; }
+│  .stagger-4 { animation-delay: 0.4s; }
+│  .stagger-5 { animation-delay: 0.5s; }
+│  .stagger-6 { animation-delay: 0.6s; }
+└────────────────────────────────────────────────────────────────────
+
+┌─ layout.tsx ──────────────────────────────────────────────────────
+│  import type { Metadata } from "next";
+│  import "./globals.css";
+│  import { Navbar } from "@/components/layout/Navbar";
+│  import { SessionProvider } from "@/components/layout/SessionProvider";
+│  import { CartDrawer } from "@/components/cart/CartDrawer";
+│  import { PriceAlertToast } from "@/components/artwork/PriceAlertToast";
+│  
+│  export const metadata: Metadata = {
+│    title: "ARTYX — Collector's Marketplace",
+│    description: "The world's premier platform for extraordinary art. Real-time market pricing driven by collector demand.",
+│  };
+│  
+│  export default function RootLayout({ children }: { children: React.ReactNode }) {
+│    return (
+│      <html lang="en">
+│        <head>
+│          <link rel="preconnect" href="https://fonts.googleapis.com" />
+│          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+│          <link
+│            href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Montserrat:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap"
+│            rel="stylesheet"
+│          />
+│        </head>
+│        <body className="bg-[#0a0a0a] text-[#e8e0d4] antialiased">
+│          <SessionProvider>
+│            <Navbar />
+│            <CartDrawer />
+│            <PriceAlertToast />
+│            <main>{children}</main>
+│            <footer className="border-t border-[#1e1e1e] mt-32 py-16 px-8">
+│              <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12">
+│                <div className="col-span-1 md:col-span-2">
+│                  <div className="font-serif text-3xl tracking-[0.2em] text-[#c9a96e] mb-4">ARTYX</div>
+│                  <p className="text-[#6b6355] text-sm leading-relaxed font-light max-w-sm">
+│                    The world's most exclusive marketplace for extraordinary works of art. 
+│                    Pricing is determined in real time by collector demand.
+│                  </p>
+│                </div>
+│                <div>
+│                  <div className="text-[#8a7a6a] text-xs tracking-[0.2em] uppercase mb-4">Platform</div>
+│                  <ul className="space-y-2 text-sm text-[#6b6355] font-light">
+│                    <li><a href="/gallery" className="hover:text-[#c9a96e] transition-colors">Gallery</a></li>
+│                    <li><a href="#" className="hover:text-[#c9a96e] transition-colors">How Pricing Works</a></li>
+│                    <li><a href="#" className="hover:text-[#c9a96e] transition-colors">Artist Applications</a></li>
+│                  </ul>
+│                </div>
+│                <div>
+│                  <div className="text-[#8a7a6a] text-xs tracking-[0.2em] uppercase mb-4">Collectors</div>
+│                  <ul className="space-y-2 text-sm text-[#6b6355] font-light">
+│                    <li><a href="#" className="hover:text-[#c9a96e] transition-colors">Private Sales</a></li>
+│                    <li><a href="#" className="hover:text-[#c9a96e] transition-colors">Concierge Service</a></li>
+│                    <li><a href="/profile" className="hover:text-[#c9a96e] transition-colors">My Collection</a></li>
+│                  </ul>
+│                </div>
+│              </div>
+│              <div className="max-w-7xl mx-auto mt-12 pt-8 border-t border-[#1a1a1a] flex justify-between items-center">
+│                <p className="text-[#3a3530] text-xs">© 2024 ARTYX. All rights reserved.</p>
+│                <p className="text-[#3a3530] text-xs">Prices change in real time based on collector demand.</p>
+│              </div>
+│            </footer>
+│          </SessionProvider>
+│        </body>
+│      </html>
+│    );
+│  }
+└────────────────────────────────────────────────────────────────────
+
+┌─ page.tsx ────────────────────────────────────────────────────────
+│  import Link from "next/link";
+│  import { artworks } from "@/lib/artworks";
+│  import { ArtworkCard } from "@/components/artwork/ArtworkCard";
+│  import { ChevronRight, ArrowDown } from "lucide-react";
+│  
+│  export default function HomePage() {
+│    const featured = artworks.filter(a => a.featured).slice(0, 3);
+│    const recent = artworks.slice(0, 6);
+│  
+│    return (
+│      <div className="min-h-screen">
+│        {/* Hero */}
+│        <section className="relative min-h-screen flex flex-col justify-center overflow-hidden">
+│          {/* Background art collage */}
+│          <div className="absolute inset-0 grid grid-cols-3 gap-0 opacity-20">
+│            {[artworks[0], artworks[4], artworks[8]].map((aw, i) => (
+│              <div key={i} className="relative overflow-hidden">
+│                <img
+│                  src={aw.image}
+│                  alt=""
+│                  className="w-full h-full object-cover scale-110"
+│                  style={{ filter: "grayscale(60%) contrast(120%)" }}
+│                />
+│              </div>
+│            ))}
+│          </div>
+│          {/* Gradient overlay */}
+│          <div className="absolute inset-0 bg-gradient-to-b from-[#0a0a0a]/60 via-[#0a0a0a]/40 to-[#0a0a0a]" />
+│          <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0a]/90 via-transparent to-[#0a0a0a]/90" />
+│  
+│          {/* Content */}
+│          <div className="relative z-10 max-w-7xl mx-auto px-6 lg:px-8 pt-32">
+│            <div className="max-w-3xl">
+│              <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-8 animate-fade-up">
+│                The World's Premier Art Marketplace
+│              </p>
+│              <h1 className="font-serif text-6xl lg:text-8xl text-[#e8e0d4] leading-[0.9] mb-8 animate-fade-up stagger-1">
+│                Art Priced by<br />
+│                <span className="text-gold-gradient italic">Desire</span>
+│              </h1>
+│              <p className="text-[#8a7a6a] text-base lg:text-lg font-light leading-relaxed max-w-xl mb-12 animate-fade-up stagger-2">
+│                Every price on ARTYX is determined in real time by collector demand — 
+│                views, wishlists, cart activity, and acquisitions. The market speaks. 
+│                We listen.
+│              </p>
+│              <div className="flex flex-wrap items-center gap-6 animate-fade-up stagger-3">
+│                <Link href="/gallery" className="btn-gold text-[#0a0a0a] font-semibold py-4 px-10 text-xs tracking-[0.25em] uppercase inline-block">
+│                  Enter Gallery
+│                </Link>
+│                <a href="#featured" className="flex items-center gap-2 text-[#8a7a6a] hover:text-[#c9a96e] transition-colors text-xs tracking-widest uppercase">
+│                  View Featured <ChevronRight size={14} />
+│                </a>
+│              </div>
+│            </div>
+│          </div>
+│  
+│          {/* Scroll indicator */}
+│          <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-bounce">
+│            <ArrowDown size={16} className="text-[#3a3530]" />
+│          </div>
+│  
+│          {/* Live pricing ticker */}
+│          <div className="absolute bottom-0 left-0 right-0 border-t border-[#1e1e1e] bg-[#0a0a0a]/80 backdrop-blur-md py-3 overflow-hidden">
+│            <div className="flex items-center gap-8 text-[10px] tracking-widest text-[#6b6355] animate-none" style={{ animation: "none" }}>
+│              <div className="flex items-center gap-8 whitespace-nowrap px-8">
+│                <span className="text-[#c9a96e]">◆ LIVE PRICING</span>
+│                {artworks.slice(0, 4).map(aw => (
+│                  <span key={aw.id}>
+│                    {aw.title} — <span className="text-[#e8e0d4]">${aw.basePrice.toLocaleString()}</span>
+│                  </span>
+│                ))}
+│              </div>
+│            </div>
+│          </div>
+│        </section>
+│  
+│        {/* Featured section */}
+│        <section id="featured" className="py-32 px-6 lg:px-8 max-w-7xl mx-auto">
+│          <div className="flex items-end justify-between mb-16">
+│            <div>
+│              <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-4">Curated Selection</p>
+│              <h2 className="font-serif text-5xl text-[#e8e0d4]">Featured Works</h2>
+│            </div>
+│            <Link href="/gallery" className="hidden md:flex items-center gap-2 text-[#6b6355] hover:text-[#c9a96e] transition-colors text-xs tracking-widest uppercase">
+│              View All <ChevronRight size={14} />
+│            </Link>
+│          </div>
+│  
+│          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+│            {featured.map((aw, i) => (
+│              <ArtworkCard key={aw.id} artwork={aw} index={i} />
+│            ))}
+│          </div>
+│        </section>
+│  
+│        {/* How pricing works */}
+│        <section className="py-24 border-t border-[#1a1a1a] bg-[#0d0d0d]">
+│          <div className="max-w-7xl mx-auto px-6 lg:px-8">
+│            <div className="text-center mb-16">
+│              <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-4">Intelligence</p>
+│              <h2 className="font-serif text-4xl text-[#e8e0d4]">How Prices Move</h2>
+│              <p className="text-[#6b6355] text-sm mt-4 max-w-xl mx-auto font-light leading-relaxed">
+│                ARTYX monitors eight behavioral signals in real time. Every view, wishlist, and cart addition 
+│                influences the market price — because collector attention is the ultimate signal.
+│              </p>
+│            </div>
+│            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+│              {[
+│                { icon: "👁", label: "Views", desc: "Total and repeat viewing patterns signal sustained interest" },
+│                { icon: "♡", label: "Wishlists", desc: "Collector saves reveal latent demand before it converts" },
+│                { icon: "◈", label: "Cart Activity", desc: "Active consideration drives upward price pressure" },
+│                { icon: "◆", label: "Acquisitions", desc: "Each purchase reduces supply and increases scarcity premium" },
+│                { icon: "⏱", label: "Time Spent", desc: "Deep engagement time indicates serious collector interest" },
+│                { icon: "↺", label: "Return Views", desc: "Repeat visitors signal contemplation and growing desire" },
+│                { icon: "◉", label: "Scarcity", desc: "Available units relative to total editions affects premium" },
+│                { icon: "◎", label: "Freshness", desc: "Market momentum of new vs. established listings" },
+│              ].map((item, i) => (
+│                <div key={i} className={`p-6 border border-[#1a1a1a] rounded-sm hover:border-[#c9a96e]/30 transition-colors animate-fade-up stagger-${(i % 6) + 1}`}>
+│                  <div className="text-2xl mb-3">{item.icon}</div>
+│                  <h3 className="font-serif text-base text-[#c9a96e] mb-2">{item.label}</h3>
+│                  <p className="text-[#6b6355] text-xs leading-relaxed">{item.desc}</p>
+│                </div>
+│              ))}
+│            </div>
+│          </div>
+│        </section>
+│  
+│        {/* Recent works */}
+│        <section className="py-32 px-6 lg:px-8 max-w-7xl mx-auto">
+│          <div className="flex items-end justify-between mb-16">
+│            <div>
+│              <p className="text-[10px] tracking-[0.4em] uppercase text-[#c9a96e] mb-4">Current Market</p>
+│              <h2 className="font-serif text-5xl text-[#e8e0d4]">All Works</h2>
+│            </div>
+│            <Link href="/gallery" className="hidden md:flex items-center gap-2 text-[#6b6355] hover:text-[#c9a96e] transition-colors text-xs tracking-widest uppercase">
+│              Full Gallery <ChevronRight size={14} />
+│            </Link>
+│          </div>
+│          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+│            {recent.map((aw, i) => (
+│              <ArtworkCard key={aw.id} artwork={aw} index={i} />
+│            ))}
+│          </div>
+│        </section>
+│  
+│        {/* CTA Banner */}
+│        <section className="py-24 border-t border-b border-[#1a1a1a]" style={{ background: "linear-gradient(135deg, #0a0a0a 0%, #111008 50%, #0a0a0a 100%)" }}>
+│          <div className="max-w-3xl mx-auto text-center px-6">
+│            <h2 className="font-serif text-5xl text-[#e8e0d4] mb-6">
+│              Every Second,<br />
+│              <span className="text-gold-gradient">Prices Respond</span>
+│            </h2>
+│            <p className="text-[#6b6355] font-light leading-relaxed mb-10">
+│              The moment you view a piece, the market knows. The moment you save it, prices stir. 
+│              This is not a gallery. This is a living market for extraordinary art.
+│            </p>
+│            <Link href="/gallery" className="btn-gold text-[#0a0a0a] font-semibold py-5 px-12 text-xs tracking-[0.3em] uppercase inline-block">
+│              Explore the Collection
+│            </Link>
+│          </div>
+│        </section>
+│      </div>
+│    );
+│  }
+└────────────────────────────────────────────────────────────────────
+
+========================================================================
+  END OF EXPORT
+========================================================================
