@@ -37,12 +37,7 @@ npm run build && npm start
 | available_units_ratio (scarcity) | 7% |
 | days_since_release_norm (freshness) | modifier |
 
-### Formula
-```
-demandScore = weighted_sum(8_features)
-multiplier = clamp(1.0 + demandScore × 2.8 × scarcityMod × freshnessMod, 0.85, 2.80)
-currentPrice = basePrice × multiplier
-```
+XGBoost algorithm is used in the backend to precict price multiplier
 
 ### Real-Time Triggers
 - Viewing artwork page → view count increases → price nudges up
@@ -61,7 +56,7 @@ currentPrice = basePrice × multiplier
 
 ---
 
-## Adding Real Stripe
+## Adding Real Stripe (i forgot to mention the library name in the video)
 1. `npm install stripe @stripe/stripe-js`
 2. Add STRIPE_SECRET_KEY and NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY to .env.local
 3. Create /app/api/checkout/route.ts for PaymentIntent
